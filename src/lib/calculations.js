@@ -373,7 +373,7 @@ function compareScores(a, b) {
 }
 
 /**
- * Bucket a list of models into "fits", "tight", and "noFit" categories
+ * Bucket a list of models into "fits", "tight", "noFit" and "filteredOut" categories
  * based on available VRAM and optional minimum-context / minimum-speed /
  * required-features filters.
  * Results are sorted by the selected benchmark (descending), with context/weight as tiebreakers.
@@ -396,7 +396,10 @@ function compareScores(a, b) {
  * @param {string[]} requiredFeatures  Features the model must support (empty = any)
  * @param {string} sortBy  Benchmark to sort by: 'mmlu' (default) or 'swe-bench'
  * @param {number|null} systemRamGB  System RAM for offloading (null = VRAM-only)
- * @returns {{ fits: Array, tight: Array, noFit: Array }}
+ * @returns {{ fits: Array, tight: Array, noFit: Array, filteredOut: Array }}
+ *   filteredOut: entries that fail a filter the user set (features, context,
+ *   speed), each with `hiddenBy` naming them; they are hidden rather than
+ *   shown as a tight fit. noFit entries carry `shortfallGB` and come closest first.
  */
 export function bucketModels(allModels, vram, bandwidth, minContextK, minTokPerSec, requiredFeatures = [], sortBy = 'mmlu', systemRamGB = null) {
   const effectiveMinCtx = minContextK;
@@ -488,15 +491,24 @@ export function bucketModels(allModels, vram, bandwidth, minContextK, minTokPerS
   const fits = [];
   const tight = [];
   const noFit = [];
+  const filteredOut = [];
 
   for (const e of entries) {
-    if (!e.fitsAtAll || !e.modelSupportsCtx || e.maxCtxK <= 0) {
-      // No room for any KV cache means the model can't actually run
-      noFit.push(e);
+    const runs = e.fitsAtAll && e.maxCtxK > 0; // no room for any KV cache means it can't actually run
+    // Filters the user set that this entry fails. Features and the model's
+    // trained context hide it whatever the memory; the context and speed it
+    // would get here only matter when it runs at all.
+    const hiddenBy = [];
+    if (!e.meetsFeatures) hiddenBy.push('features');
+    if (!e.modelSupportsCtx || (runs && !e.meetsMinCtx)) hiddenBy.push('context');
+    if (runs && !e.meetsMinSpeed) hiddenBy.push('speed');
+
+    if (hiddenBy.length > 0) {
+      filteredOut.push({ ...e, hiddenBy });
+    } else if (!runs) {
+      noFit.push({ ...e, shortfallGB: shortfallGB(e, vram) });
     } else if (e.offloadInfo) {
       // Weight offloading always goes to tight fit (never "runs well")
-      tight.push(e);
-    } else if (!e.meetsMinCtx || !e.meetsMinSpeed || !e.meetsFeatures) {
       tight.push(e);
     } else if (e.maxCtxK < TIGHT_FIT_CONTEXT_K) {
       // Less than TIGHT_FIT_CONTEXT_K of context is a tight fit regardless
@@ -506,20 +518,55 @@ export function bucketModels(allModels, vram, bandwidth, minContextK, minTokPerS
     }
   }
 
-  if (sortBy === 'swe-bench') {
-    // Sort by SWE-bench score (descending), null scores to bottom, context as tiebreaker
-    const sortFn = (a, b) => compareScores(a.swe_bench_score, b.swe_bench_score) || b.maxCtxK - a.maxCtxK;
-    fits.sort(sortFn);
-    tight.sort(sortFn);
-    noFit.sort((a, b) => compareScores(a.swe_bench_score, b.swe_bench_score) || b.weight_gb - a.weight_gb);
-  } else {
-    // Sort by quality (MMLU) descending, then by context/weight as tiebreaker
-    fits.sort((a, b) => compareScores(a.mmlu_score, b.mmlu_score) || b.maxCtxK - a.maxCtxK);
-    tight.sort((a, b) => compareScores(a.mmlu_score, b.mmlu_score) || b.maxCtxK - a.maxCtxK);
-    noFit.sort((a, b) => compareScores(a.mmlu_score, b.mmlu_score) || b.weight_gb - a.weight_gb);
-  }
+  // Runs well / tight / hidden: by the selected benchmark (descending, nulls
+  // last), then by context. Doesn't fit: closest first, i.e. the smallest
+  // shortfall, then by the benchmark.
+  const scoreKey = sortBy === 'swe-bench' ? 'swe_bench_score' : 'mmlu_score';
+  const byQuality = (a, b) => compareScores(a[scoreKey], b[scoreKey]) || b.maxCtxK - a.maxCtxK;
+  fits.sort(byQuality);
+  tight.sort(byQuality);
+  filteredOut.sort(byQuality);
+  noFit.sort((a, b) => a.shortfallGB - b.shortfallGB || compareScores(a[scoreKey], b[scoreKey]) || a.weight_gb - b.weight_gb);
 
-  return { fits, tight, noFit };
+  return { fits, tight, noFit, filteredOut };
+}
+
+/**
+ * How much more memory a model needs than the user has, in GB: its weights
+ * plus 1K of KV cache (the least it runs with) minus the VRAM. 0 when the
+ * weights fit but there is no room left for context.
+ *
+ * @param {{ weight_gb: number, kv_per_1k_gb: number }} model
+ * @param {number} vram
+ * @returns {number}
+ */
+export function shortfallGB(model, vram) {
+  return Math.max(model.weight_gb + model.kv_per_1k_gb - vram, 0);
+}
+
+/**
+ * "Almost fits" covers models that need at most this many times the user's
+ * memory; the rest of the doesn't-fit list sits behind "show all".
+ */
+export const ALMOST_FITS_FACTOR = 2;
+
+/**
+ * Split grouped doesn't-fit models (closest first, as bucketModels sorts
+ * them) into those within ALMOST_FITS_FACTOR × the user's memory and the rest.
+ * A model's need is its smallest variant's weights plus 1K of KV cache.
+ *
+ * @param {Array<{ variants: Array }>} groups  groupByBestStatus().noFit
+ * @param {number} vram
+ * @returns {{ near: Array, far: Array }}
+ */
+export function splitAlmostFits(groups, vram) {
+  const near = [];
+  const far = [];
+  for (const g of groups) {
+    const need = Math.min(...g.variants.map((v) => v.weight_gb + v.kv_per_1k_gb));
+    (need <= vram * ALMOST_FITS_FACTOR ? near : far).push(g);
+  }
+  return { near, far };
 }
 
 /**
@@ -668,19 +715,21 @@ export function gpusForModel(variants, gpus) {
 
 /**
  * Group bucketModels() output so each model appears exactly once, under the
- * best status any of its variants reaches (fits > tight > noFit).
+ * best status any of its variants reaches: fits > tight > filteredOut > noFit.
+ * (A model that runs but is hidden by a filter ranks above one that doesn't
+ * fit, so it is listed as hidden rather than as almost fitting.)
  *
  * A model listed under "fits" keeps its fitting variants in `variants`; its
  * variants from worse buckets move to `otherVariants`, each tagged with its
  * own `status`, so the UI can still show them (dimmed) on the same card.
  * Group order follows the sorted order of each bucket.
  *
- * @param {{ fits: Array, tight: Array, noFit: Array }} results
- * @returns {{ fits: Array, tight: Array, noFit: Array }} groupVariants()-style
+ * @param {{ fits: Array, tight: Array, noFit: Array, filteredOut?: Array }} results
+ * @returns {{ fits: Array, tight: Array, filteredOut: Array, noFit: Array }} groupVariants()-style
  *   groups, each with an extra `otherVariants` array (smallest weights first)
  */
-export function groupByBestStatus({ fits, tight, noFit }) {
-  const buckets = { fits, tight, noFit };
+export function groupByBestStatus({ fits, tight, noFit, filteredOut = [] }) {
+  const buckets = { fits, tight, filteredOut, noFit };
   const best = new Map();
   for (const [status, list] of Object.entries(buckets)) {
     for (const e of list) if (!best.has(e.name)) best.set(e.name, status);
@@ -708,14 +757,15 @@ export function groupByBestStatus({ fits, tight, noFit }) {
 /**
  * Summarise bucketModels() output for the results overview.
  *
- * Counts give each model one status, the best any of its variants reaches
- * (see groupByBestStatus), so they add up to `total`, the number of distinct
- * models, and match the grouped result lists. Highlights come from the
- * "runs well" bucket.
+ * Counts are of models, not configurations: each model gets one status, the
+ * best any of its variants reaches (see groupByBestStatus), so they add up
+ * to `total`, the number of distinct models, and match the grouped result
+ * lists. `runs` is fits + tight. Highlights come from the "runs well" bucket.
  *
- * @param {{ fits: Array, tight: Array, noFit: Array }} results
+ * @param {{ fits: Array, tight: Array, noFit: Array, filteredOut?: Array }} results
  * @returns {{
- *   counts: { fits: number, tight: number, noFit: number },
+ *   counts: { fits: number, tight: number, noFit: number, filteredOut: number },
+ *   runs: number,
  *   total: number,
  *   bestGeneral: object|null,
  *   bestCoding: object|null,
@@ -723,10 +773,15 @@ export function groupByBestStatus({ fits, tight, noFit }) {
  *   fastest: object|null,
  * }} Highlights are enriched entries (highest-precision variant of the model)
  */
-export function summarizeResults({ fits, tight, noFit }) {
-  const grouped = groupByBestStatus({ fits, tight, noFit });
-  const counts = { fits: grouped.fits.length, tight: grouped.tight.length, noFit: grouped.noFit.length };
-  const total = counts.fits + counts.tight + counts.noFit;
+export function summarizeResults({ fits, tight, noFit, filteredOut = [] }) {
+  const grouped = groupByBestStatus({ fits, tight, noFit, filteredOut });
+  const counts = {
+    fits: grouped.fits.length,
+    tight: grouped.tight.length,
+    noFit: grouped.noFit.length,
+    filteredOut: grouped.filteredOut.length,
+  };
+  const total = counts.fits + counts.tight + counts.noFit + counts.filteredOut;
 
   // One entry per model: its highest-precision variant that runs well
   const fitsByModel = groupVariants(fits).map((g) => largestVariant(g.variants));
@@ -735,6 +790,7 @@ export function summarizeResults({ fits, tight, noFit }) {
 
   return {
     counts,
+    runs: counts.fits + counts.tight,
     total,
     bestGeneral: topModelsByScore(fits, 'mmlu_score', 1)[0] ?? null,
     bestCoding: topModelsByScore(fits, 'swe_bench_score', 1)[0] ?? null,
@@ -742,6 +798,83 @@ export function summarizeResults({ fits, tight, noFit }) {
     // Fastest variant of any model of at least "Good" quality, so a tiny model doesn't win by default
     fastest: pickMax(fits.filter((e) => e.tokPerSec != null && e.mmlu_score >= GOOD_QUALITY_MMLU), 'tokPerSec'),
   };
+}
+
+/**
+ * Speed (tok/s) at which the top pick counts as comfortable to use: about
+ * reading speed for a chat, with room for a reasoning model's thinking.
+ */
+export const TOP_PICK_MIN_TOK_PER_SEC = 20;
+
+/** When nothing reaches TOP_PICK_MIN_TOK_PER_SEC, the fastest of this many best-scoring models wins. */
+export const TOP_PICK_FALLBACK_POOL = 3;
+
+/**
+ * Quality comparator for the top pick, best first. mmlu_score mixes MMLU-Pro
+ * with original MMLU, which runs 10-20 points higher (see mmlu_kind in
+ * models.json), so only MMLU-Pro scores are ranked against each other; rows
+ * with original MMLU, an unknown source, or no score come after them, in
+ * score order. With scoreKey 'swe_bench_score' (coding), SWE-bench Verified
+ * leads and the MMLU ordering breaks ties.
+ */
+function compareQuality(a, b, scoreKey) {
+  if (scoreKey === 'swe_bench_score') {
+    const swe = compareScores(a.swe_bench_score ?? null, b.swe_bench_score ?? null);
+    if (swe) return swe;
+  }
+  const proA = a.mmlu_kind === 'pro' && a.mmlu_score != null;
+  const proB = b.mmlu_kind === 'pro' && b.mmlu_score != null;
+  if (proA !== proB) return proA ? -1 : 1;
+  return compareScores(a.mmlu_score ?? null, b.mmlu_score ?? null);
+}
+
+/**
+ * The one model to suggest first for the hardware: "balanced score + speed".
+ *
+ * Candidates are the models that run well (results.fits). For each model the
+ * variant to run is the one with the most context, ties to the larger
+ * (higher-precision) file; when speed is known, among variants reaching
+ * TOP_PICK_MIN_TOK_PER_SEC if any do.
+ *
+ * - Speed known (a GPU with bandwidth): among models reaching 20 tok/s, the
+ *   best quality (compareQuality), ties to the faster. If none reaches it,
+ *   the fastest of the 3 best-quality models.
+ * - Speed unknown (manual VRAM): the best quality, ties to more context.
+ *
+ * With the November 2026 data: RTX 4060 (8 GB, 272 GB/s) → Qwen3.5 9B Q4_K_M
+ * (MMLU-Pro 82.5, 87K, ~41 tok/s); RTX 4090 → Qwen3.6 27B Q4_K_M (86.2, 134K,
+ * ~57 tok/s); 12 GB entered by hand → Qwen3.5 9B Q4_K_M (216K, speed unknown).
+ *
+ * @param {{ fits: Array }} results  bucketModels() output
+ * @param {{ bandwidthKnown?: boolean, sortBy?: 'mmlu'|'swe-bench' }} [options]
+ * @returns {{ entry: object, reason: 'fast'|'fastest-of-best'|'best' }|null}
+ *   entry is the enriched variant to run; null when nothing runs well
+ */
+export function topPick({ fits }, { bandwidthKnown = false, sortBy = 'mmlu' } = {}) {
+  const scoreKey = sortBy === 'swe-bench' ? 'swe_bench_score' : 'mmlu_score';
+  const quick = (v) => v.tokPerSec != null && v.tokPerSec >= TOP_PICK_MIN_TOK_PER_SEC;
+
+  const candidates = groupVariants(fits).map((g) => {
+    let pool = g.variants;
+    if (bandwidthKnown && pool.some(quick)) pool = pool.filter(quick);
+    return pool.reduce((best, v) => (best == null || v.maxCtxK > best.maxCtxK || (v.maxCtxK === best.maxCtxK && v.weight_gb > best.weight_gb) ? v : best), null);
+  });
+  if (candidates.length === 0) return null;
+
+  const byQuality = (a, b) => compareQuality(a, b, scoreKey);
+  if (!bandwidthKnown) {
+    const [entry] = [...candidates].sort((a, b) => byQuality(a, b) || b.maxCtxK - a.maxCtxK);
+    return { entry, reason: 'best' };
+  }
+
+  const fast = candidates.filter(quick);
+  if (fast.length > 0) {
+    const [entry] = fast.sort((a, b) => byQuality(a, b) || b.tokPerSec - a.tokPerSec);
+    return { entry, reason: 'fast' };
+  }
+  const best = [...candidates].sort(byQuality).slice(0, TOP_PICK_FALLBACK_POOL);
+  const [entry] = best.sort((a, b) => (b.tokPerSec ?? 0) - (a.tokPerSec ?? 0) || byQuality(a, b));
+  return { entry, reason: 'fastest-of-best' };
 }
 
 /** GPUs we can suggest buying: discrete, with a known launch MSRP (Apple Silicon isn't sold as a GPU). */

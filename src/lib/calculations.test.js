@@ -31,6 +31,12 @@ import {
   isAppleUltra,
   TIGHT_FIT_CONTEXT_K,
   MAX_OFFLOAD_RATIO,
+  ALMOST_FITS_FACTOR,
+  TOP_PICK_MIN_TOK_PER_SEC,
+  TOP_PICK_FALLBACK_POOL,
+  shortfallGB,
+  splitAlmostFits,
+  topPick,
 } from './calculations.js';
 import allGpus from './data/gpus.json';
 
@@ -617,17 +623,21 @@ describe('bucketModels', () => {
 
   it('applies minimum context filter', () => {
     // With 12 GB: medium model gets (12-8.99)/0.25 = 12K context
-    // minContextK = 16 → doesn't meet minimum → tight
+    // minContextK = 16 → doesn't meet minimum → hidden by the filter, not a tight fit
     const result = bucketModels([mediumModel], 12, 500, 16, null);
-    expect(result.tight).toHaveLength(1);
+    expect(result.filteredOut).toHaveLength(1);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['context']);
+    expect(result.tight).toHaveLength(0);
     expect(result.fits).toHaveLength(0);
   });
 
   it('applies minimum speed filter', () => {
     // Medium model with 504 GB/s bandwidth: 504/9.99 ≈ 50 tok/s
-    // minTokPerSec = 100 → doesn't meet minimum → tight
+    // minTokPerSec = 100 → doesn't meet minimum → hidden by the filter
     const result = bucketModels([mediumModel], 24, 504, null, 100);
-    expect(result.tight).toHaveLength(1);
+    expect(result.filteredOut).toHaveLength(1);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['speed']);
+    expect(result.tight).toHaveLength(0);
     expect(result.fits).toHaveLength(0);
   });
 
@@ -674,8 +684,9 @@ describe('bucketModels', () => {
     // visionModel and multiFeatureModel have vision
     expect(result.fits.map((m) => m.id)).toContain('test-vision');
     expect(result.fits.map((m) => m.id)).toContain('test-multi');
-    // reasoningModel goes to tight (missing vision)
-    expect(result.tight.map((m) => m.id)).toContain('test-reasoning');
+    // reasoningModel is hidden by the filter (missing vision), not moved to tight
+    expect(result.filteredOut.map((m) => m.id)).toEqual(['test-reasoning']);
+    expect(result.tight).toHaveLength(0);
   });
 
   it('filters to only models matching all required features', () => {
@@ -684,15 +695,17 @@ describe('bucketModels', () => {
     const result = bucketModels(models, 200, 1000, null, null, ['vision', 'tool_use']);
     expect(result.fits).toHaveLength(1);
     expect(result.fits[0].id).toBe('test-multi');
-    expect(result.tight).toHaveLength(2);
+    expect(result.filteredOut).toHaveLength(2);
+    expect(result.tight).toHaveLength(0);
   });
 
-  it('puts models without features array in tight when features required', () => {
+  it('hides models without features array when features required', () => {
     // smallModel has no features field
     const result = bucketModels([smallModel], 200, 1000, null, null, ['vision']);
     expect(result.fits).toHaveLength(0);
-    expect(result.tight).toHaveLength(1);
-    expect(result.tight[0].meetsFeatures).toBe(false);
+    expect(result.filteredOut).toHaveLength(1);
+    expect(result.filteredOut[0].meetsFeatures).toBe(false);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['features']);
   });
 
   it('sets meetsFeatures true when no features required', () => {
@@ -749,12 +762,46 @@ describe('bucketModels', () => {
     expect(result.tight).toHaveLength(0);
   });
 
-  it('puts model in noFit when max_context_k < user minContextK', () => {
-    // Model max_context_k = 32 can never reach user's requested 64K
+  it('hides a model whose trained context is under the user minContextK', () => {
+    // Model max_context_k = 32 can never reach user's requested 64K: a filter, not memory
     const lowCtxModel = { ...mediumModel, id: 'low-ctx', max_context_k: 32 };
     const result = bucketModels([lowCtxModel], 200, 1000, 64, null, []);
+    expect(result.noFit).toHaveLength(0);
+    expect(result.filteredOut.map((m) => m.id)).toEqual(['low-ctx']);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['context']);
+  });
+
+  it('hides a model that fails a feature filter even when it does not fit', () => {
+    // 4 GB: medium (9.24 GB needed) doesn't fit, and it has no vision
+    const result = bucketModels([mediumModel], 4, 500, null, null, ['vision']);
+    expect(result.noFit).toHaveLength(0);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['features']);
+  });
+
+  it('ignores context and speed filters for models that do not run', () => {
+    // 4 GB: medium doesn't fit at all; a speed or context minimum says nothing more about it
+    const result = bucketModels([mediumModel], 4, 500, 32, 100);
+    expect(result.filteredOut).toHaveLength(0);
     expect(result.noFit).toHaveLength(1);
-    expect(result.noFit[0].id).toBe('low-ctx');
+  });
+
+  it('lists every reason a model is hidden', () => {
+    // 24 GB, 504 GB/s: medium gets 60K at ~50 tok/s; needs 128K, 100 tok/s and vision
+    const result = bucketModels([mediumModel], 24, 504, 128, 100, ['vision']);
+    expect(result.filteredOut[0].hiddenBy).toEqual(['features', 'context', 'speed']);
+  });
+
+  it('sorts noFit closest first, with the shortfall in GB', () => {
+    // 8 GB: medium needs 8.99 + 0.25 = 9.24 → 1.24 over; large needs far more
+    const result = bucketModels([largeModel, mediumModel], 8, 500, null, null);
+    expect(result.noFit.map((m) => m.id)).toEqual(['test-medium', 'test-large']);
+    expect(result.noFit[0].shortfallGB).toBeCloseTo(1.24, 5);
+    expect(result.noFit[1].shortfallGB).toBeGreaterThan(result.noFit[0].shortfallGB);
+  });
+
+  it('returns an empty filteredOut list when no filters are set', () => {
+    const result = bucketModels([smallModel, mediumModel, largeModel], 8, 500, null, null);
+    expect(result.filteredOut).toEqual([]);
   });
 });
 
@@ -1235,8 +1282,16 @@ describe('summarizeResults', () => {
     // Test Medium counts only as fits; largeModel does not fit
     const r = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 10, 500, null, null);
     const s = summarizeResults(r);
-    expect(s.counts).toEqual({ fits: 2, tight: 0, noFit: 1 });
+    expect(s.counts).toEqual({ fits: 2, tight: 0, noFit: 1, filteredOut: 0 });
+    expect(s.runs).toBe(2);
     expect(s.total).toBe(3);
+  });
+
+  it('counts models hidden by a filter separately', () => {
+    // 200 GB, vision required: none of the three has vision, so all are hidden
+    const s = summarizeResults(bucketModels([smallModel, mediumModel, mediumQ4], 200, 1000, null, null, ['vision']));
+    expect(s.counts).toEqual({ fits: 0, tight: 0, noFit: 0, filteredOut: 2 });
+    expect(s.total).toBe(2);
   });
 
   it('picks highlights from models that run well', () => {
@@ -1270,7 +1325,7 @@ describe('summarizeResults', () => {
 
   it('returns null highlights when nothing runs well', () => {
     const s = summarizeResults(bucketModels([largeModel], 8, 500, null, null));
-    expect(s).toMatchObject({ counts: { fits: 0, tight: 0, noFit: 1 }, bestGeneral: null, largest: null, fastest: null });
+    expect(s).toMatchObject({ counts: { fits: 0, tight: 0, noFit: 1, filteredOut: 0 }, bestGeneral: null, largest: null, fastest: null });
   });
 
   it('leaves fastest null without bandwidth', () => {
@@ -1365,5 +1420,153 @@ describe('upgradeOptionsFor', () => {
 
   it('measures from the largest memory option of multi-config chips', () => {
     expect(upgradeOptionsFor(shopGpus.at(-1), shopGpus)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Hidden by filters, almost fits, top pick
+// ---------------------------------------------------------------------------
+
+describe('groupByBestStatus with filters', () => {
+  it('lists a model that runs but fails a filter as hidden, not as almost fitting', () => {
+    // 10 GB, 64K minimum: mediumQ4 runs with (10 - 4.9) / 0.25 = 20K and the Q8 with
+    // (10 - 8.99) / 0.25 = 4K, both under 64K, so the model is hidden by the context
+    // filter; largeModel doesn't fit at all
+    const r = bucketModels([mediumModel, mediumQ4, largeModel], 10, 500, 64, null);
+    const g = groupByBestStatus(r);
+    expect(g.filteredOut.map((m) => m.name)).toEqual(['Test Medium']);
+    expect(g.noFit.map((m) => m.name)).toEqual(['Test Large']);
+    expect(g.tight).toEqual([]);
+  });
+
+  it('keeps a model under runs well when only its other variant is hidden', () => {
+    // 24 GB at 504 GB/s, 60 tok/s minimum: Q4 ≈ 504 / (4.9 × 1.0737 + 1) ≈ 80 tok/s runs well,
+    // Q8 ≈ 504 / (8.99 × 1.0737 + 1) ≈ 48 tok/s is hidden by the speed filter
+    const g = groupByBestStatus(bucketModels([mediumModel, mediumQ4], 24, 504, null, 60));
+    expect(g.fits.map((m) => m.name)).toEqual(['Test Medium']);
+    expect(g.fits[0].otherVariants.map((v) => [v.id, v.status])).toEqual([['test-medium', 'filteredOut']]);
+    expect(g.filteredOut).toEqual([]);
+  });
+});
+
+describe('shortfallGB', () => {
+  it('is the weights plus 1K of KV cache minus the VRAM', () => {
+    // medium: 8.99 + 0.25 = 9.24 GB needed on 8 GB → 1.24 GB short
+    expect(shortfallGB(mediumModel, 8)).toBeCloseTo(1.24, 5);
+  });
+
+  it('is 0 when it fits', () => {
+    expect(shortfallGB(mediumModel, 24)).toBe(0);
+  });
+});
+
+describe('splitAlmostFits', () => {
+  it('keeps models within 2× the memory as almost fitting, closest first', () => {
+    expect(ALMOST_FITS_FACTOR).toBe(2);
+    // 8 GB: medium needs 9.24 GB (≤ 16) → near; large needs more than 16 → far
+    const { noFit } = groupByBestStatus(bucketModels([largeModel, mediumModel, smallModel], 8, 500, null, null));
+    const { near, far } = splitAlmostFits(noFit, 8);
+    expect(near.map((g) => g.name)).toEqual(['Test Medium']);
+    expect(far.map((g) => g.name)).toEqual(['Test Large']);
+  });
+
+  it('uses the smallest variant of each model', () => {
+    // 4 GB: mediumQ4 needs 4.9 + 0.25 = 5.15 GB (≤ 8) even though the Q8 needs 9.24
+    const { noFit } = groupByBestStatus(bucketModels([mediumModel, mediumQ4], 4, 500, null, null));
+    expect(splitAlmostFits(noFit, 4).near.map((g) => g.name)).toEqual(['Test Medium']);
+  });
+
+  it('handles an empty list', () => {
+    expect(splitAlmostFits([], 8)).toEqual({ near: [], far: [] });
+  });
+});
+
+describe('topPick', () => {
+  // Dense test models with 128K trained context and 0.05 GB of KV per 1K
+  const mk = (name, weight_gb, mmlu_score, mmlu_kind, extra = {}) => ({
+    id: name.toLowerCase().replace(/ /g, '-'), name, params_b: weight_gb * 1.7, quantization: 'Q4_K_M', weight_gb,
+    kv_per_1k_gb: 0.05, max_context_k: 128, layers: 32, mmlu_score, mmlu_kind, swe_bench_score: null, features: [], ...extra,
+  });
+  const proNine = mk('Pro Nine', 5.6, 82.5, 'pro');
+  const oldEight = mk('Old Eight', 4.6, 86, 'original');
+  const bigPro = mk('Big Pro', 14, 86, 'pro');
+  const midPro = mk('Mid Pro', 9, 84, 'pro');
+  const tinyPro = mk('Tiny Pro', 3, 60, 'pro');
+  const pick = (models, vram, bandwidth, opts = {}) =>
+    topPick(bucketModels(models, vram, bandwidth, null, null, [], opts.sortBy), { bandwidthKnown: bandwidth != null, ...opts });
+
+  it('uses a 20 tok/s threshold and a pool of 3', () => {
+    expect(TOP_PICK_MIN_TOK_PER_SEC).toBe(20);
+    expect(TOP_PICK_FALLBACK_POOL).toBe(3);
+  });
+
+  it('ranks MMLU-Pro above original MMLU, whatever the numbers', () => {
+    // 8 GB, 272 GB/s: both run well and fast (Pro Nine ≈ 272 / (5.6 × 1.0737 + 1) ≈ 39 tok/s,
+    // Old Eight ≈ 46 tok/s); Old Eight's 86 is original MMLU, so it isn't comparable
+    const r = pick([oldEight, proNine], 8, 272);
+    expect(r.entry.name).toBe('Pro Nine');
+    expect(r.reason).toBe('fast');
+  });
+
+  it('prefers a model reaching 20 tok/s over a better, slower one', () => {
+    // 24 GB, 200 GB/s: Big Pro ≈ 200 / (14 × 1.0737 + 1) ≈ 12 tok/s; Pro Nine ≈ 29 tok/s
+    const r = pick([bigPro, proNine], 24, 200);
+    expect(r.entry.name).toBe('Pro Nine');
+    expect(r.entry.tokPerSec).toBeGreaterThanOrEqual(TOP_PICK_MIN_TOK_PER_SEC);
+  });
+
+  it('breaks quality ties by speed', () => {
+    // Same score: the lighter one is faster
+    const twin = mk('Twin', 4, 82.5, 'pro');
+    expect(pick([proNine, twin], 24, 400).entry.name).toBe('Twin');
+  });
+
+  it('takes the fastest of the 3 best when nothing reaches 20 tok/s', () => {
+    // 24 GB, 60 GB/s: Big Pro ≈ 4, Mid Pro ≈ 6, Pro Nine ≈ 9, Tiny Pro ≈ 14 tok/s.
+    // The 3 best by score are Big (86), Mid (84), Nine (82.5); Nine is the fastest of them.
+    // Tiny Pro is faster still but 4th by score.
+    const r = pick([bigPro, midPro, proNine, tinyPro], 24, 60);
+    expect(r.entry.name).toBe('Pro Nine');
+    expect(r.reason).toBe('fastest-of-best');
+  });
+
+  it('takes the best score when speed is unknown (manual VRAM), ties to more context', () => {
+    // 12 GB, no bandwidth: Big Pro doesn't fit; Mid Pro (84) beats Pro Nine (82.5)
+    expect(pick([bigPro, midPro, proNine], 12, null)).toEqual({ entry: expect.objectContaining({ name: 'Mid Pro' }), reason: 'best' });
+    // Same score: Pro Nine gets (12 - 5.6) / 0.05 = 128K (capped), a 9 GB twin only 60K
+    const heavyTwin = mk('Heavy Twin', 9, 82.5, 'pro');
+    expect(pick([heavyTwin, proNine], 12, null).entry.name).toBe('Pro Nine');
+  });
+
+  it('runs the variant that keeps 20 tok/s, else the one with the most context', () => {
+    const q8 = mk('Pro Nine', 10.4, 82.5, 'pro', { id: 'pro-nine-q8', quantization: 'Q8_0' });
+    // 24 GB, 250 GB/s: Q4 ≈ 250 / 7.01 ≈ 36 tok/s, Q8 ≈ 250 / 12.17 ≈ 21 tok/s: both fast and
+    // both at the full 128K, so the higher-precision Q8 wins
+    expect(pick([proNine, q8], 24, 250).entry.quantization).toBe('Q8_0');
+    // 24 GB, 200 GB/s: Q8 ≈ 16 tok/s is under 20, so the Q4 (≈ 29)
+    expect(pick([proNine, q8], 24, 200).entry.quantization).toBe('Q4_K_M');
+    // 12 GB, unknown speed: Q4 gets 128K, Q8 only (12 - 10.4) / 0.05 = 32K
+    expect(pick([proNine, q8], 12, null).entry.quantization).toBe('Q4_K_M');
+  });
+
+  it('ranks rows with no score after scored ones', () => {
+    const unscored = mk('Unscored', 2, null, null);
+    expect(pick([unscored, tinyPro], 24, 1000).entry.name).toBe('Tiny Pro');
+  });
+
+  it('follows SWE-bench Verified when sorting for coding', () => {
+    const coder = mk('Coder', 5, 70, 'pro', { swe_bench_score: 40 });
+    expect(pick([proNine, coder], 24, 1000, { sortBy: 'swe-bench' }).entry.name).toBe('Coder');
+    expect(pick([proNine, coder], 24, 1000).entry.name).toBe('Pro Nine');
+  });
+
+  it('only considers models that run well', () => {
+    // 6 GB: Pro Nine gets (6 - 5.6) / 0.05 = 8K, a tight fit, so Tiny Pro is the pick
+    expect(pick([proNine, tinyPro], 6, 1000).entry.name).toBe('Tiny Pro');
+  });
+
+  it('returns null when nothing runs well', () => {
+    expect(pick([bigPro], 8, 500)).toBeNull();
+    expect(topPick({ fits: [] })).toBeNull();
   });
 });
