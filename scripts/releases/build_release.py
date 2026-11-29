@@ -40,6 +40,7 @@ MODEL_FIELDS = {
     "layers": "layers",
     "features": "features",
     "mmlu_score": "MMLU-Pro (mmlu_score)",
+    "mmlu_kind": "MMLU benchmark (mmlu_kind)",
     "swe_bench_score": "SWE-bench Verified (swe_bench_score)",
 }
 GPU_FIELDS = {

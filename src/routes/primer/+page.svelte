@@ -67,7 +67,8 @@
     ['max_context_k', 'number', 'Trained context length in units of 1,024 tokens (128 = 131,072 tokens).'],
     ['layers', 'number', 'Total transformer layers, of every kind. Used to estimate partial offload to system RAM.'],
     ['features', 'string[]', 'Sorted subset of vision, reasoning, tool_use. Identical across a model’s quantizations.'],
-    ['mmlu_score', 'number | null', 'MMLU-Pro (%) for current entries; some early rows carry original MMLU. null when not published.'],
+    ['mmlu_score', 'number | null', 'MMLU-Pro (%) for current entries; some early rows carry original MMLU (see mmlu_kind). null when not published.'],
+    ['mmlu_kind', 'string | null', 'Which benchmark mmlu_score is: pro (MMLU-Pro), original (plain MMLU, which scores 10–20 points higher), or unknown (no traceable source). null when mmlu_score is null. Compare scores of the same kind only.'],
     ['swe_bench_score', 'number | null', 'SWE-bench Verified (%). null when not published. Never SWE-bench Pro or other variants.'],
     ['notes', 'string', 'Free-text architecture and sourcing notes. For people, not parsers: wording changes between releases.'],
   ];

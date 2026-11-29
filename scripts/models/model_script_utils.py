@@ -460,6 +460,16 @@ def read_gguf_metadata(url: str, nbytes: int = 4_000_000) -> dict:
 # validation
 # ---------------------------------------------------------------------------
 
+# Which benchmark a row's mmlu_score is. New scores are MMLU-Pro only (the data
+# runbook); older rows carry original MMLU, and a few have no traceable source.
+MMLU_KINDS = ("pro", "original", "unknown")
+
+
+def mmlu_kind_for(score) -> str | None:
+    """The mmlu_kind a score entered today gets: 'pro', or None with no score."""
+    return None if score is None else "pro"
+
+
 def validate_model_entry(
     entry: dict,
     existing: list[dict] | None = None,
@@ -506,6 +516,13 @@ def validate_model_entry(
         if score is not None and (not isinstance(score, (int, float)) or not (0 <= score <= 100)):
             errors.append(f"'{field}' must be null or a number between 0 and 100.")
 
+    kind = entry.get("mmlu_kind")
+    if entry.get("mmlu_score") is None:
+        if kind is not None:
+            errors.append("'mmlu_kind' must be null when 'mmlu_score' is null.")
+    elif kind not in MMLU_KINDS:
+        errors.append(f"'mmlu_kind' must be one of {', '.join(MMLU_KINDS)} when 'mmlu_score' is set.")
+
     features = entry.get("features")
     if not isinstance(features, list):
         errors.append("'features' must be an array.")
@@ -544,7 +561,7 @@ def _validate_against_variants(entry: dict, existing: list[dict], allow_existing
     if not variants:
         return errors
 
-    for field in ("params_b", "max_context_k", "mmlu_score", "swe_bench_score", "kv_per_1k_gb"):
+    for field in ("params_b", "max_context_k", "mmlu_score", "mmlu_kind", "swe_bench_score", "kv_per_1k_gb"):
         others = {m.get(field) for m in variants}
         if entry.get(field) not in others:
             errors.append(

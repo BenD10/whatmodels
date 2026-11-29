@@ -38,6 +38,7 @@ export const MODEL_FIELDS = [
   'layers',
   'features',
   'mmlu_score',
+  'mmlu_kind',
   'swe_bench_score',
   'notes',
 ];

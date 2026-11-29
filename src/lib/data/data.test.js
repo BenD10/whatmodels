@@ -69,6 +69,11 @@ describe('models.json', () => {
       }
     });
 
+    it('has mmlu_kind: pro, original or unknown with a score, null without one', () => {
+      if (model.mmlu_score == null) expect(model.mmlu_kind).toBeNull();
+      else expect(['pro', 'original', 'unknown']).toContain(model.mmlu_kind);
+    });
+
     it('has swe_bench_score that is null, undefined, or a number 0–100', () => {
       if (model.swe_bench_score != null) {
         expect(model.swe_bench_score).toBeGreaterThanOrEqual(0);
@@ -152,6 +157,14 @@ describe('models.json', () => {
       '%s variants share the same mmlu_score',
       (_name, variants) => {
         const values = new Set(variants.map((m) => m.mmlu_score));
+        expect(values.size).toBe(1);
+      },
+    );
+
+    it.each(Object.entries(byName))(
+      '%s variants share the same mmlu_kind',
+      (_name, variants) => {
+        const values = new Set(variants.map((m) => m.mmlu_kind));
         expect(values.size).toBe(1);
       },
     );
