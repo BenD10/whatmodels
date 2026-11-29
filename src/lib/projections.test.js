@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { HOME_MODEL_FIELDS, RESULT_MODEL_FIELDS, homeModels as homeRows, modelRowId, packColumns, pickFields, resultModels, rowId, unpackColumns } from './projections.js';
 import { bucketModels, cheapestGpusFor, gpuConfigs, groupByBestStatus, splitAlmostFits, summarizeResults, topModelsByScore, topPick } from './calculations.js';
 import { runCommands } from './runCommands.js';
-import { modelItemListLd } from './pages.js';
+import { modelItemListLd } from './server/pages.js';
 import homeModels from 'virtual:result-models';
 import modelsData from './data/models.json';
 import gpusData from './data/gpus.json';

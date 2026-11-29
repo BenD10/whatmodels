@@ -13,6 +13,12 @@ export const SITE_URL = 'https://whatmodelscanirun.com';
 
 export const SITE_NAME = 'What Models?';
 
+/** The site's public source repo; issues are where corrections go. */
+export const SITE_REPO = 'https://github.com/BenD10/whatmodels';
+
+/** Already public on /privacy. The maintainer is named only by their GitHub handle. */
+export const CONTACT_EMAIL = 'hello@whatmodelscanirun.com';
+
 /**
  * Date of the last data release (gpus.json / models.json), as YYYY-MM-DD.
  * Bump it in the same PR as every data update: it drives the footer's

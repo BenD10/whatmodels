@@ -2,14 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// site.js is imported by the root layout, so whatever it imports ships on every
-// page. These checks keep the fit maths (and the data files) out of it, and
-// keep the pages that only need site helpers from pulling them in again.
+// What a page imports, it ships. Code that only runs at prerender lives in
+// $lib/server, which SvelteKit refuses to bundle for the browser. These checks
+// cover the rest: site.js and format.js are imported by the root layout and
+// most components, so they import nothing; and pages that need no fit maths
+// (or load it on demand) don't import calculations.js, which would put it in
+// their first download.
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 const imports = (source) => [...source.matchAll(/^\s*import\b[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
 
-describe('pages that need no fit maths stay light', () => {
-  it.each([['./site.js'], ['./format.js']])('%s imports nothing: no calculations, no page facts, no data', (path) => {
+describe('modules every page loads stay light', () => {
+  it.each([['./site.js'], ['./format.js']])('%s imports nothing', (path) => {
     expect(imports(read(path))).toEqual([]);
   });
 
@@ -20,8 +23,13 @@ describe('pages that need no fit maths stay light', () => {
     ['../routes/gpus/+page.svelte'],
     ['../routes/privacy/+page.svelte'],
     ['./components/OgImage.svelte'],
-  ])('%s imports none of calculations.js, pages.js, releases.js', (path) => {
-    const heavy = imports(read(path)).filter((p) => /\/(calculations|pages|releases)\.js$/.test(p));
-    expect(heavy).toEqual([]);
+    ['./og.js'],
+    ['./hardware.js'],
+    ['./titles.js'],
+    ['./dataset.js'],
+    // Loads the fit maths (yourHardware.js) only when a link names hardware
+    ['../routes/model/[slug]/+page.svelte'],
+  ])('%s does not import calculations.js', (path) => {
+    expect(imports(read(path)).filter((p) => /\/calculations\.js$/.test(p))).toEqual([]);
   });
 });

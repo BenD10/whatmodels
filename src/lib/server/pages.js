@@ -6,10 +6,10 @@
  * anyway. Names, URLs and other helpers every page needs are in site.js.
  */
 
-import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, gpuConfigs, gpusForModel, groupVariants, summarizeResults, topModelsByScore } from './calculations.js';
+import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, gpuConfigs, gpusForModel, groupVariants, summarizeResults, topModelsByScore } from '../calculations.js';
 
-import { contextLabel } from './format.js';
-import { DATA_UPDATED, ITEM_LIST_LIMIT, SITE_URL, firstThatFits, gpuShortName, gpuVramLabel, modelSlug, sizeLabel } from './site.js';
+import { contextLabel } from '../format.js';
+import { DATA_UPDATED, ITEM_LIST_LIMIT, SITE_URL, firstThatFits, gpuShortName, gpuVramLabel, modelSlug, sizeLabel } from '../site.js';
 
 /**
  * Every URL in the sitemap. Pages built from the data (including /models,

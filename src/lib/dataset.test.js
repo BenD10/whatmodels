@@ -11,7 +11,7 @@ import {
   datasetLd,
   datasetModels,
 } from './dataset.js';
-import { modelPages } from './pages.js';
+import { modelPages } from './server/pages.js';
 import { DATA_UPDATED } from './site.js';
 
 const dense = {

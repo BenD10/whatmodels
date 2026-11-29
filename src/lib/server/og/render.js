@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
-import { OG_HEIGHT, OG_WIDTH, headlineSize } from '../../og.js';
+import { OG_HEIGHT, OG_WIDTH } from '../../og.js';
+import { headlineSize } from './cards.js';
 
 // Paths are relative to the repo root, where `vite build` (and its prerender) runs
 const FONT_DIR = 'src/lib/server/og/fonts';
@@ -66,7 +67,7 @@ function stat({ value, label, tone }) {
 }
 
 /**
- * @param {import('$lib/og.js').OgCard} card
+ * @param {import('./cards.js').OgCard} card
  * @param {string} logo  Logo image as a data: URL
  * @returns {object} satori element tree
  */
@@ -125,7 +126,7 @@ export function cardTree(card, logo) {
 
 /**
  * Render a card to PNG bytes.
- * @param {import('$lib/og.js').OgCard} card
+ * @param {import('./cards.js').OgCard} card
  * @returns {Promise<Uint8Array>}
  */
 export async function renderCard(card) {
@@ -136,7 +137,7 @@ export async function renderCard(card) {
 
 /**
  * Response for a prerendered image endpoint.
- * @param {import('$lib/og.js').OgCard} card
+ * @param {import('./cards.js').OgCard} card
  * @returns {Promise<Response>}
  */
 export async function pngResponse(card) {

@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import gpus from '$lib/data/gpus.json';
 import allModels from '$lib/data/models.json';
-import { gpuCard } from '$lib/og.js';
-import { gpuPageFacts } from '$lib/pages.js';
+import { gpuCard } from '$lib/server/og/cards.js';
+import { gpuPageFacts } from '$lib/server/pages.js';
 import { pngResponse } from '$lib/server/og/render.js';
 
 export const prerender = true;

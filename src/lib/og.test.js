@@ -7,12 +7,9 @@ import {
   gpuOgPath,
   modelOgPath,
   ogImageUrl,
-  headlineSize,
-  gpuCard,
-  modelCard,
-  siteCard,
 } from './og.js';
-import { gpuDescription, gpuPageFacts, modelDescription, modelPageFacts, modelPages, quotedContextK, sitemapEntries } from './pages.js';
+import { headlineSize, gpuCard, modelCard, siteCard } from './server/og/cards.js';
+import { gpuDescription, gpuPageFacts, modelDescription, modelPageFacts, modelPages, quotedContextK, sitemapEntries } from './server/pages.js';
 import { calcVramForContext } from './calculations.js';
 import gpusData from './data/gpus.json';
 import modelsData from './data/models.json';

@@ -1,7 +1,7 @@
 import gpus from '$lib/data/gpus.json';
 import models from '$lib/data/models.json';
 import releases from '$lib/data/releases.json';
-import { buildFeed, releaseView } from '$lib/releases.js';
+import { buildFeed, releaseView } from '$lib/server/releases.js';
 
 export const prerender = true;
 

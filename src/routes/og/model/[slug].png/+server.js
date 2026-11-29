@@ -2,8 +2,8 @@ import { error } from '@sveltejs/kit';
 import gpus from '$lib/data/gpus.json';
 import allModels from '$lib/data/models.json';
 import { calcVramForContext } from '$lib/calculations.js';
-import { modelCard } from '$lib/og.js';
-import { modelPageFacts, modelPages, quotedContextK } from '$lib/pages.js';
+import { modelCard } from '$lib/server/og/cards.js';
+import { modelPageFacts, modelPages, quotedContextK } from '$lib/server/pages.js';
 import { pngResponse } from '$lib/server/og/render.js';
 
 export const prerender = true;

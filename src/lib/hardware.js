@@ -1,7 +1,12 @@
 /**
  * Display helpers for the hardware the home tool is set to: the one-line
  * summary shown instead of the form, the query string model links carry,
- * and the count on the mobile "Filters (n)" button. Pure functions.
+ * and the count on the mobile "Filters (n)" button; and reading that query
+ * back on a model page. Pure functions, light enough for any page.
+ *
+ * The query, as the tool writes it: `gpu` (a gpus.json id), `mem` (a unified
+ * chip's memory in GB, or a legacy option index), `qty` (1-8 identical GPUs),
+ * and `vram` (GB, typed in by hand; no bandwidth, so no speed).
  */
 
 import { gpuShortName, toolQuery } from './site.js';
@@ -80,4 +85,32 @@ export function activeFilterCount({ minContextK = null, minTokPerSec = null, spe
     systemRamGB != null,
     quantity > 1,
   ].filter(Boolean).length;
+}
+
+/**
+ * What the URL asks for, validated like the tool does. `gpu` wins over `vram`.
+ * @param {URLSearchParams} params
+ * @returns {{ gpuId: string, mem: string|null, qty: number }|{ vram: number }|null}
+ */
+export function hardwareParams(params) {
+  const qtyRaw = Number(params.get('qty') ?? '1');
+  const qty = Number.isInteger(qtyRaw) && qtyRaw >= 1 && qtyRaw <= 8 ? qtyRaw : 1;
+  const gpuId = params.get('gpu');
+  if (gpuId) return { gpuId, mem: params.get('mem'), qty };
+  const vram = parseFloat(params.get('vram') ?? '');
+  if (Number.isFinite(vram) && vram > 0 && vram <= 1000) return { vram };
+  return null;
+}
+
+/** Query string that opens the tool on the same hardware. */
+export function hardwareToolQuery(hw) {
+  const params = new URLSearchParams();
+  if (hw.gpuId) {
+    params.set('gpu', hw.gpuId);
+    if (hw.mem != null && hw.mem !== '') params.set('mem', hw.mem);
+    if (hw.qty > 1) params.set('qty', String(hw.qty));
+  } else {
+    params.set('vram', String(hw.vram));
+  }
+  return `?${params}`;
 }

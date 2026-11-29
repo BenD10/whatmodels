@@ -11,11 +11,11 @@
  * scripts/releases/build_release.py drafts an entry from the data diff.
  */
 
-import { calcVramForContext } from './calculations.js';
+import { calcVramForContext } from '../calculations.js';
 
-import { contextLabel } from './format.js';
+import { contextLabel } from '../format.js';
 import { modelPages, quotedContextK } from './pages.js';
-import { FEED_PATH, NEW_PATH, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, legacyReleasePath, releasePath } from './site.js';
+import { FEED_PATH, NEW_PATH, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, legacyReleasePath, releasePath } from '../site.js';
 
 export const FEED_TITLE = `${SITE_NAME} What's new`;
 export const FEED_DESCRIPTION = 'New local LLMs, GPUs and data corrections on What Models Can I Run?, one item per data release.';

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { fitOnHardware, hardwareParams, hardwareToolQuery } from './yourHardware.js';
+import { fitOnHardware } from './yourHardware.js';
+import { hardwareParams, hardwareToolQuery } from './hardware.js';
 import { bestVariantFor, calcMultiGpuResources, gpuConfigs } from './calculations.js';
-import { modelPages } from './pages.js';
+import { modelPages } from './server/pages.js';
 import gpusData from './data/gpus.json';
 import modelsData from './data/models.json';
 

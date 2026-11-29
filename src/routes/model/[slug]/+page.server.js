@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import allModels from '$lib/data/models.json';
 import gpus from '$lib/data/gpus.json';
-import { modelPages } from '$lib/pages.js';
+import { modelPages } from '$lib/server/pages.js';
 import { modelPageData } from '$lib/server/pageData.js';
 
 const pages = modelPages(allModels);

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { modelPages, sitemapEntries, largestGpuMemory, quotedContextK, modelDescription, gpuPageFacts, gpuDescription, modelPageFacts, modelItemListLd } from './pages.js';
-import { slugify, gpuShortName, indefiniteArticle, gpuVramLabel, toolQuery, memOptionIndex, memParam, jsonLdScript, DATA_UPDATED, monthYearLabel, sizeLabel, MAX_DESCRIPTION_CHARS, firstThatFits, VRAM_TIERS, tierSlug, tierPath, parseTierSlug, ITEM_LIST_LIMIT, SITE_URL } from './site.js';
-import { bucketModels, gpuConfigs, gpusForModel, groupByBestStatus, groupVariants, topModelsByScore } from './calculations.js';
-import gpusData from './data/gpus.json';
-import modelsData from './data/models.json';
+import { slugify, gpuShortName, indefiniteArticle, gpuVramLabel, toolQuery, memOptionIndex, memParam, jsonLdScript, DATA_UPDATED, monthYearLabel, sizeLabel, MAX_DESCRIPTION_CHARS, firstThatFits, VRAM_TIERS, tierSlug, tierPath, parseTierSlug, ITEM_LIST_LIMIT, SITE_URL } from '../site.js';
+import { bucketModels, gpuConfigs, gpusForModel, groupByBestStatus, groupVariants, topModelsByScore } from '../calculations.js';
+import gpusData from '../data/gpus.json';
+import modelsData from '../data/models.json';
 
 describe('slugify', () => {
   it('lowercases and collapses punctuation', () => {
