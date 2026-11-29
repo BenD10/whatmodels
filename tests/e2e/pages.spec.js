@@ -6,6 +6,7 @@ const PAGES = [
   '/gpu/rtx-4060',
   '/gpu/m3-ultra',
   '/model/qwen3-5-27b',
+  '/model/qwen3-5-27b?gpu=rtx-4090',
   '/gpus',
   '/models',
   '/primer',

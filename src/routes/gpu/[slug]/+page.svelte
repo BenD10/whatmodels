@@ -135,8 +135,10 @@
   {/if}
 
   <div class="cta-row">
-    <a class="cta" href="{base}/{toolQuery(gpu, config.memIdx)}">
-      Fine-tune for your setup (context, speed, system RAM, multiple GPUs) →
+    <!-- Carries the GPU (and memory option) into the tool -->
+    <a class="cta" href="{base}/{toolQuery(gpu, config.memIdx)}" data-testid="open-in-tool">
+      Open in the tool with the {shortName}{#if configs.length > 1}{' '}({config.vram} GB){/if} →
+      <span class="cta-sub">Set context, speed, system RAM or more GPUs</span>
     </a>
     {#if gpu.amazon_search}
       <AmazonButton {gpu} pageType="gpu" placement="gpu_header" />
@@ -325,6 +327,13 @@
     border-radius: var(--radius-sm);
     text-decoration: none;
     transition: background 0.15s;
+  }
+
+  .cta-sub {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--text-muted);
   }
 
   .cta:hover {
