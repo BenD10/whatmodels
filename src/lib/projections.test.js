@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { RESULT_MODEL_FIELDS, pickFields, resultModels } from './projections.js';
 import { bucketModels, cheapestGpusFor, gpuConfigs, groupByBestStatus, summarizeResults, topModelsByScore } from './calculations.js';
-import { modelItemListLd } from './pages.js';
+import { modelItemListLd, modelPages } from './pages.js';
 import homeModels from 'virtual:result-models';
 import modelsData from './data/models.json';
 import gpusData from './data/gpus.json';
@@ -74,6 +74,13 @@ function homeOutputs(rows, s) {
     itemList: modelItemListLd('x', results.fits),
   };
 }
+
+describe('home page model count', () => {
+  it('counts the same models from the slim rows as modelPages() does from models.json', () => {
+    // The home description counts distinct names in virtual:result-models
+    expect(new Set(homeModels.map((m) => m.name)).size).toBe(modelPages(modelsData).length);
+  });
+});
 
 describe('resultModels', () => {
   it('keeps only RESULT_MODEL_FIELDS, in that order, and leaves absent fields absent', () => {

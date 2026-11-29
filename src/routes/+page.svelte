@@ -5,16 +5,17 @@
   // models.json cut to the fields the results read, at build time (vite.config.js)
   import models from 'virtual:result-models';
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
-  import allModels from '$lib/data/models.json';
-  import { memOptionIndex, memParam, modelPages } from '$lib/pages.js';
+  import { memOptionIndex, memParam } from '$lib/pages.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
   import GpuInput from '$lib/components/GpuInput.svelte';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import NotifySignup from '$lib/components/NotifySignup.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
 
-  // Counts come from the data so the snippet stays true after each release
-  const description = homeDescription({ modelCount: modelPages(allModels).length, gpuCount: gpus.length });
+  // Counts come from the data so the snippet stays true after each release. One
+  // model page per name: counted from the slim rows, so models.json stays out
+  // of the home page's JS (projections.test.js checks the two counts agree)
+  const description = homeDescription({ modelCount: new Set(models.map((m) => m.name)).size, gpuCount: gpus.length });
 
   /** Validate and sanitize URL query parameters */
   function parseUrlParams(params) {
