@@ -312,7 +312,7 @@ for m in models:
     <p>
       Memory needed at a context of <em>C</em> thousand tokens is
       <code>weight_gb + kv_per_1k_gb × min(C, max_context_k)</code>. The site adds about 1 GB of runtime
-      overhead when estimating speed, and treats under 16K of usable context as a tight fit.
+      overhead when estimating speed, and treats under 32K of usable context as a tight fit.
     </p>
 
     <h3>Format</h3>

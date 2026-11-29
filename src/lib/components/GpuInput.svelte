@@ -17,7 +17,6 @@
 
   const CONTEXT_OPTIONS = [
     { value: null, label: 'Any' },
-    { value: 16, label: '16K' },
     { value: 32, label: '32K' },
     { value: 64, label: '64K' },
     { value: 128, label: '128K' },

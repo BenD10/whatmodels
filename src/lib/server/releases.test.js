@@ -108,12 +108,12 @@ describe('paramsLabel', () => {
 describe('modelNeed', () => {
   const [demo, short] = modelPages(models);
 
-  it('quotes the lightest quantization at 16K context, rounded up', () => {
-    // Q4_K_M: 4.9 GB weights + 16 × 0.125 GB KV = 6.9 GB → 7 GB
-    expect(modelNeed(demo)).toEqual({ gb: 7, quantization: 'Q4_K_M', contextK: 16 });
+  it('quotes the lightest quantization at 32K context, rounded up', () => {
+    // Q4_K_M: 4.9 GB weights + 32 × 0.125 GB KV = 8.9 GB → 9 GB
+    expect(modelNeed(demo)).toEqual({ gb: 9, quantization: 'Q4_K_M', contextK: 32 });
   });
 
-  it('uses the whole context when the model has less than 16K', () => {
+  it('uses the whole context when the model has less than 32K', () => {
     // 1.5 GB + 8 × 0.1 GB = 2.3 GB → 3 GB
     expect(modelNeed(short)).toEqual({ gb: 3, quantization: 'Q4_K_M', contextK: 8 });
   });
@@ -133,7 +133,7 @@ describe('releaseView', () => {
     expect(view.path).toBe('/models#2026-11-13');
     expect(view.dateLabel).toBe('November 13, 2026');
     expect(view.models).toEqual([
-      { name: 'Demo <8B>', slug: 'demo-8b', params_b: 8, paramsLabel: '8B', features: ['tool_use'], need: 7, quantization: 'Q4_K_M', contextLabel: '16K' },
+      { name: 'Demo <8B>', slug: 'demo-8b', params_b: 8, paramsLabel: '8B', features: ['tool_use'], need: 9, quantization: 'Q4_K_M', contextLabel: '32K' },
     ]);
     expect(view.gpus).toEqual([{ id: 'rtx-demo', name: 'RTX Demo', vramLabel: '16 GB' }]);
     expect(view.corrections).toEqual(release.corrections);
@@ -163,7 +163,7 @@ describe('escapeXml', () => {
 describe('feedItemHtml', () => {
   it('links models and GPUs absolutely and escapes text', () => {
     const html = feedItemHtml(releaseView(release, models, gpus), 'https://example.com');
-    expect(html).toContain('<a href="https://example.com/model/demo-8b">Demo &lt;8B&gt;</a>: needs 7 GB to run well');
+    expect(html).toContain('<a href="https://example.com/model/demo-8b">Demo &lt;8B&gt;</a>: needs 9 GB to run well');
     expect(html).toContain('<a href="https://example.com/gpu/rtx-demo">RTX Demo</a> (16 GB)');
     expect(html).toContain('<li>Fixed &quot;quotes&quot; &amp; &lt;tags&gt;.</li>');
   });

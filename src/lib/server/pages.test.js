@@ -163,8 +163,8 @@ describe('model page description', () => {
     variants: [{ quantization: 'Q4_K_M', weight_gb: 5, kv_per_1k_gb: 0.1, max_context_k }],
   });
 
-  it('quotes 16K context, or the whole context when it is shorter', () => {
-    expect(quotedContextK({ max_context_k: 128 })).toBe(16);
+  it('quotes 32K context, or the whole context when it is shorter', () => {
+    expect(quotedContextK({ max_context_k: 128 })).toBe(32);
     expect(quotedContextK({ max_context_k: 8 })).toBe(8);
   });
 
@@ -195,9 +195,9 @@ describe('model page description', () => {
   });
 
   it('does not promise GPUs when none can run it, and states the VRAM at the quoted context', () => {
-    // 5 GB weights + 16K × 0.1 GB = 6.6 GB
+    // 5 GB weights + 32K × 0.1 GB = 8.2 GB
     const d = modelDescription(model(128), none, { gpuCount: 132 });
-    expect(d).toBe('Test 9B size: 5.0 GB at Q4_K_M. Needs 6.6 GB of VRAM, more than any single GPU. Up to 128K context. See multi-GPU and offload options.');
+    expect(d).toBe('Test 9B size: 5.0 GB at Q4_K_M. Needs 8.2 GB of VRAM, more than any single GPU. Up to 128K context. See multi-GPU and offload options.');
     expect(d).not.toContain('of 132 GPUs');
   });
 

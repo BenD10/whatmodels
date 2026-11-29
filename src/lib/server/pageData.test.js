@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { homePageData, primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
+import { MODEL_PAGE_MID_CONTEXT_K, homePageData, primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
 import releasesData from '../data/releases.json';
 import { namesList, releaseView } from './releases.js';
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, summarizeResults, upgradeOptionsFor } from '../calculations.js';
@@ -133,13 +133,14 @@ describe('modelPageData', () => {
       const gb1 = (gb) => Number(gb.toFixed(1));
       expect(v.vramGb).toEqual({
         tight: gb1(calcVramForContext(src, TIGHT_FIT_CONTEXT_K)),
-        mid: gb1(calcVramForContext(src, 32)),
+        mid: gb1(calcVramForContext(src, MODEL_PAGE_MID_CONTEXT_K)),
         max: gb1(calcVramForContext(src, src.max_context_k)),
       });
       // toFixed(1) of the rounded value prints the same as of the exact one
       expect(v.vramGb.tight.toFixed(1)).toBe(calcVramForContext(src, TIGHT_FIT_CONTEXT_K).toFixed(1));
     }
-    expect(data.contexts).toEqual({ tightK: TIGHT_FIT_CONTEXT_K, midK: 32, quotedK: quotedContextK(model) });
+    expect(MODEL_PAGE_MID_CONTEXT_K).toBe(64);
+    expect(data.contexts).toEqual({ tightK: TIGHT_FIT_CONTEXT_K, midK: MODEL_PAGE_MID_CONTEXT_K, quotedK: quotedContextK(model) });
     expect(data.minVramGb.toFixed(1)).toBe(calcVramForContext(model.variants[0], quotedContextK(model)).toFixed(1));
   });
 
@@ -168,7 +169,7 @@ describe('index pages', () => {
     const { models } = modelIndexData(modelsData);
     expect(models).toHaveLength(pages.length);
     expect(models[0]).toEqual({ slug: pages[0].slug, name: pages[0].name, minVramGb: calcVramForContext(pages[0].variants[0], TIGHT_FIT_CONTEXT_K) });
-    expect(modelIndexData(modelsData).tightContextLabel).toBe('16K');
+    expect(modelIndexData(modelsData).tightContextLabel).toBe('32K');
   });
 
   it('/gpus gets every GPU with only the fields the list shows', () => {
