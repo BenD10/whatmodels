@@ -3,27 +3,31 @@
   import { contextLabel, tokLabel } from '$lib/calculations.js';
   import { modelSlug } from '$lib/pages.js';
 
-  /** @type {{ summary: ReturnType<typeof import('$lib/calculations.js').summarizeResults>, showTopPicks?: boolean }} */
-  let { summary, showTopPicks = true } = $props();
+  /**
+   * summary: summarizeResults(). showTopPicks (home): one-line alternatives to the
+   * top pick (pickName) instead of tiles; linkQuery rides on model links.
+   * @type {{ summary: ReturnType<typeof import('$lib/calculations.js').summarizeResults>, showTopPicks?: boolean, pickName?: string|null, linkQuery?: string }}
+   */
+  let { summary, showTopPicks = true, pickName = null, linkQuery = '' } = $props();
 
-  // Status order and wording match the result groups below; icons back up color
+  // Status order and wording match the result groups below; icons back up color.
+  // Counts are models; "hidden" shows only when a filter hides something.
   const STATUSES = [
     { key: 'fits', label: 'Run well', icon: '✓' },
     { key: 'tight', label: 'Tight fit', icon: '!' },
-    { key: 'noFit', label: "Can't run", icon: '✕' },
+    { key: 'filteredOut', label: 'Hidden by filters', icon: '–', optional: true },
+    { key: 'noFit', label: "Don't fit", icon: '✕' },
   ];
 
-  let segments = $derived(STATUSES.map((s) => ({ ...s, count: summary.counts[s.key] })));
+  let segments = $derived(
+    STATUSES.map((s) => ({ ...s, count: summary.counts[s.key] ?? 0 })).filter((s) => !s.optional || s.count > 0)
+  );
 
   let ariaLabel = $derived(segments.map((s) => `${s.count} ${s.label.toLowerCase()}`).join(', '));
 
+  // Home: the top pick replaces "best for general use"; the rest are alternatives
   let tiles = $derived(
     [
-      showTopPicks && summary.bestGeneral && {
-        label: 'Best for general use',
-        model: summary.bestGeneral,
-        meta: `MMLU ${summary.bestGeneral.mmlu_score}`,
-      },
       showTopPicks && summary.bestCoding && {
         label: 'Best for coding',
         model: summary.bestCoding,
@@ -39,7 +43,7 @@
         model: summary.fastest,
         meta: tokLabel(summary.fastest.tokPerSec),
       },
-    ].filter(Boolean)
+    ].filter((t) => t && t.model.name !== pickName)
   );
 </script>
 
@@ -78,7 +82,17 @@
   </ul>
   <p class="caption">{summary.total} models, each counted once by the best way it runs on your hardware.</p>
 
-  {#if tiles.length > 0}
+  {#if tiles.length > 0 && showTopPicks}
+    <ul class="alts" aria-label="Other picks">
+      {#each tiles as t}
+        <li>
+          <span class="alt-label">{t.label}:</span>
+          <a class="alt-value" href="{base}/model/{modelSlug(t.model.name)}{linkQuery}">{t.model.name}</a>
+          <span class="tile-meta">{t.meta}</span>
+        </li>
+      {/each}
+    </ul>
+  {:else if tiles.length > 0}
     <div class="tiles">
       {#each tiles as t}
         <div class="tile">
@@ -122,6 +136,7 @@
   .seg-fits { background: var(--fits); }
   .seg-tight { background: var(--tight); }
   .seg-noFit { background: var(--no-fit); }
+  .seg-filteredOut { background: var(--border); }
 
   .legend {
     list-style: none;
@@ -159,6 +174,7 @@
   .icon-fits { color: var(--fits); }
   .icon-tight { color: var(--tight); }
   .icon-noFit { color: var(--no-fit); }
+  .icon-filteredOut { color: var(--text-muted); }
 
   .legend-count {
     font-weight: 700;
@@ -169,6 +185,30 @@
     font-size: 0.75rem;
     color: var(--text-muted);
     margin-top: -0.3rem;
+  }
+
+  .alts {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+  }
+
+  .alt-label {
+    color: var(--text-muted);
+  }
+
+  .alt-value {
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .alt-value:hover {
+    color: var(--accent);
+    text-decoration: underline;
   }
 
   .tiles {

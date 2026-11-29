@@ -1,13 +1,22 @@
 <script>
   import { base } from '$app/paths';
-  import { TIGHT_FIT_CONTEXT_K, contextLabel, tokLabel, bucketModels, cheapestGpusFor, groupByBestStatus, summarizeResults } from '$lib/calculations.js';
+  import { TIGHT_FIT_CONTEXT_K, ALMOST_FITS_FACTOR, contextLabel, tokLabel, bucketModels, cheapestGpusFor, groupByBestStatus, splitAlmostFits, summarizeResults, topPick } from '$lib/calculations.js';
   import { trackFilterChanged } from '$lib/analytics.js';
   import { modelSlug } from '$lib/pages.js';
   import ResultsSummary from '$lib/components/ResultsSummary.svelte';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
 
-  // models: rows with at least RESULT_MODEL_FIELDS ($lib/projections.js); gpus: the GPUs to suggest upgrades from
-  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null } = $props();
+  // models: rows with at least RESULT_MODEL_FIELDS ($lib/projections.js); gpus: the GPUs to suggest upgrades from.
+  // showTopPicks (the home tool): the top pick and one-line alternatives. The page
+  // renders the pick with the `answer` snippet (pick, href) and each card's run
+  // commands with `rowRun` (group), so the landing pages don't ship that code.
+  // linkQuery (e.g. "?gpu=rtx-4060") rides on model links.
+  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null, linkQuery = '', answer = null, rowRun = null } = $props();
+
+  const modelHref = (name) => `${base}/model/${modelSlug(name)}${linkQuery}`;
+
+  // Speed comes from the GPU's bandwidth: unknown for VRAM entered by hand
+  let speedKnown = $derived(bandwidth != null);
 
   /**
    * Calls `onseen(fitsCount)` once, the first time `node` is at least half on
@@ -39,10 +48,15 @@
   });
 
   // Each model appears once, under the best status any of its quantizations reaches
-  let byStatus = $derived(results ? groupByBestStatus(results) : { fits: [], tight: [], noFit: [] });
+  let byStatus = $derived(results ? groupByBestStatus(results) : { fits: [], tight: [], filteredOut: [], noFit: [] });
   let groupedFits = $derived(byStatus.fits);
   let groupedTight = $derived(byStatus.tight);
+  let groupedHidden = $derived(byStatus.filteredOut);
   let groupedNoFit = $derived(byStatus.noFit);
+  // "Almost fits": within ALMOST_FITS_FACTOR × the memory (VRAM plus system RAM), closest first
+  let almost = $derived(splitAlmostFits(groupedNoFit, (vram ?? 0) + (systemRamGB ?? 0)));
+
+  let pick = $derived(results && showTopPicks ? topPick(results, { bandwidthKnown: speedKnown, sortBy }) : null);
 
   // All quantizations of each model, for upgrade suggestions
   let variantsByName = $derived.by(() => {
@@ -71,23 +85,39 @@
       if (v.offloadInfo) return `Tight fit · needs ${v.offloadInfo.ramWeightGB.toFixed(1)} GB in system RAM`;
       return `Tight fit · ${v.maxCtxK > 0 ? contextLabel(v.maxCtxK) : 'no'} context`;
     }
-    if (!v.modelSupportsCtx) return `Doesn't fit · max context ${contextLabel(v.max_context_k)}`;
+    if (v.status === 'filteredOut') return `Hidden by your filters · ${hiddenReasons(v).join(' · ')}`;
     return `Doesn't fit · needs ${(v.weight_gb + v.kv_per_1k_gb).toFixed(1)} GB`;
   }
 
-  let totalFit = $derived(results ? results.fits.length + results.tight.length : 0);
+  /** Why an entry is hidden, one phrase per filter it fails (its hiddenBy). */
+  function hiddenReasons(v) {
+    const out = [];
+    for (const reason of v.hiddenBy ?? []) {
+      if (reason === 'features') {
+        const missing = requiredFeatures.filter((f) => !(v.features ?? []).includes(f)).map((f) => FEATURE_LABELS[f] ?? f);
+        out.push(`no ${missing.join(' or ').toLowerCase()}`);
+      } else if (reason === 'context') {
+        out.push(v.modelSupportsCtx ? `${contextLabel(v.maxCtxK)} context here, under your ${contextLabel(minContextK)}` : `trained for ${contextLabel(v.max_context_k)} context, under your ${contextLabel(minContextK)}`);
+      } else if (reason === 'speed') {
+        out.push(`~${v.tokPerSec} tok/s, under your ${minTokPerSec}`);
+      }
+    }
+    return out;
+  }
+
   let summary = $derived(results ? summarizeResults(results) : null);
 
   // Each group shows this many models; the rest open in a dialog
   const PREVIEW_COUNT = 3;
 
   let buckets = $derived([
-    { key: 'fits', cls: 'fits', title: 'Runs well', groups: groupedFits },
-    { key: 'tight', cls: 'tight', title: 'Tight fit', groups: groupedTight },
-    { key: 'noFit', cls: 'no-fit', title: "Doesn't fit", groups: groupedNoFit },
+    { key: 'fits', cls: 'fits', title: 'Runs well', list: groupedFits, far: [] },
+    { key: 'tight', cls: 'tight', title: 'Tight fit', list: groupedTight, far: [] },
+    { key: 'noFit', cls: 'no-fit', title: 'Almost fits', dialogTitle: "Doesn't fit", list: almost.near, far: almost.far },
   ]);
 
   let dialogs = $state({});
+  let hiddenOpen = $state(false);
 
   // The dialog's content fills it, so a click landing on the dialog itself is on the backdrop
   function closeOnBackdrop(e) {
@@ -118,7 +148,7 @@
 {#snippet modelHeader(g)}
   <div class="model-row">
     <div class="model-info">
-      <a class="model-name" href="{base}/model/{modelSlug(g.name)}">{g.name}</a>
+      <a class="model-name" href={modelHref(g.name)}>{g.name}</a>
       <span class="badge params">{g.params_b}B</span>
       <span class="badge quality {g.tier.cls}">{g.tier.label}</span>
       {#each g.features as feat}
@@ -186,19 +216,11 @@
       {#if v.ctxInfo}
         <p class="reason variant-reason ram-note">{contextLabel(v.ctxInfo.vramCtxK)} on GPU, {contextLabel(v.ctxInfo.ramCtxK)} extended via system RAM</p>
       {/if}
-      {#if !v.meetsMinCtx && v.fitsAtAll && !v.offloadInfo}
-        <p class="reason variant-reason">Only {contextLabel(v.maxCtxK)} context — below your {contextLabel(minContextK)} minimum</p>
-      {:else if v.maxCtxK < TIGHT_FIT_CONTEXT_K && !v.offloadInfo}
+      {#if v.maxCtxK < TIGHT_FIT_CONTEXT_K && !v.offloadInfo}
         <p class="reason variant-reason">Only {v.maxCtxK > 0 ? contextLabel(v.maxCtxK) : 'minimal'} context — under the {contextLabel(TIGHT_FIT_CONTEXT_K)} needed to be practical</p>
-      {/if}
-      {#if !v.meetsMinSpeed && v.tokPerSec != null && !v.offloadInfo}
-        <p class="reason variant-reason">~{v.tokPerSec} tok/s — below your {minTokPerSec} tok/s minimum</p>
       {/if}
       {#if v.active_weight_gb}
         <p class="reason variant-reason moe-note">MoE — speed based on ~{v.active_weight_gb} GB active experts plus per-token routing overhead (full {v.weight_gb} GB loaded in VRAM)</p>
-      {/if}
-      {#if !v.meetsFeatures}
-        <p class="reason variant-reason">Missing features: {requiredFeatures.filter((f) => !(v.features ?? []).includes(f)).map((f) => FEATURE_LABELS[f] ?? f).join(', ')}</p>
       {/if}
     {/each}
   </div>
@@ -209,10 +231,10 @@
     {#each g.variants as v}
       <div class="variant-row">
         <span class="badge quant">{v.quantization}</span>
-        {#if !v.fitsAtAll}
-          <span class="variant-need">Needs {(v.weight_gb + v.kv_per_1k_gb).toFixed(1)} GB — {(v.weight_gb + v.kv_per_1k_gb - vram).toFixed(1)} GB over</span>
-        {:else if !v.modelSupportsCtx}
-          <span class="variant-need">Max context {contextLabel(v.max_context_k)} — needs {contextLabel(minContextK)}</span>
+        {#if v.shortfallGB > 0}
+          <span class="variant-need">Needs {(v.weight_gb + v.kv_per_1k_gb).toFixed(1)} GB — {v.shortfallGB.toFixed(1)} GB over</span>
+        {:else}
+          <span class="variant-need">Weights fit, but no room left for context</span>
         {/if}
       </div>
     {/each}
@@ -235,6 +257,9 @@
         <span class="variant-need">{otherVariantNote(v)}</span>
       </div>
     {/each}
+    {#if key === 'fits' || key === 'tight'}
+      {@render rowRun?.(g)}
+    {/if}
     {#if key !== 'fits' && upgradeSuggestions.has(g.name)}
       <details class="upgrade">
         <summary>GPUs that can run this</summary>
@@ -245,33 +270,46 @@
 {/snippet}
 
 <!-- One status group: a short preview, with the full list in a dialog. The dialog
-     is always rendered (closed) so prerendered pages keep every model link. -->
+     is always rendered (closed) so prerendered pages keep every model link.
+     Doesn't fit previews only the "almost fits" models; its dialog lists all,
+     closest first, the far ones under their own heading. -->
 {#snippet group(b)}
-  {#if b.groups.length > 0}
-    <div class="group {b.cls}" id="group-{b.key}" use:watchSeen={b.key === 'fits'}>
-      <h3>{b.title} <span class="group-count">{b.groups.length}</span></h3>
-      <ul>
-        {#each b.groups.slice(0, PREVIEW_COUNT) as g (g.name)}
-          {@render modelItem(g, b.key)}
-        {/each}
-      </ul>
-      {#if b.groups.length > PREVIEW_COUNT}
+  {@const total = b.list.length + b.far.length}
+  {#if total > 0}
+    <div class="group {b.cls}" id="group-{b.key}">
+      <h3>{b.title} <span class="group-count">{b.list.length}</span></h3>
+      {#if b.list.length > 0}
+        <ul>
+          {#each b.list.slice(0, PREVIEW_COUNT) as g (g.name)}
+            {@render modelItem(g, b.key)}
+          {/each}
+        </ul>
+      {:else}
+        <p class="group-empty">Nothing within {ALMOST_FITS_FACTOR}× your memory.</p>
+      {/if}
+      {#if total > PREVIEW_COUNT || b.far.length > 0}
         <button type="button" class="view-all" onclick={() => dialogs[b.key]?.showModal()}>
-          View all {b.groups.length} →
+          View all {total}{b.far.length > 0 || b.key === 'noFit' ? " that don't fit" : ''} →
         </button>
       {/if}
     </div>
-    {#if b.groups.length > PREVIEW_COUNT}
+    {#if total > PREVIEW_COUNT || b.far.length > 0}
       <dialog class="group-dialog" bind:this={dialogs[b.key]} onclick={closeOnBackdrop} aria-labelledby="dialog-title-{b.key}">
         <div class="dialog-inner group {b.cls}">
           <div class="dialog-head">
-            <h3 id="dialog-title-{b.key}">{b.title} <span class="group-count">{b.groups.length}</span></h3>
+            <h3 id="dialog-title-{b.key}">{b.dialogTitle ?? b.title} <span class="group-count">{total}</span></h3>
             <button type="button" class="dialog-close" onclick={() => dialogs[b.key]?.close()} aria-label="Close">✕</button>
           </div>
           <ul class="dialog-list">
-            {#each b.groups as g (g.name)}
+            {#each b.list as g (g.name)}
               {@render modelItem(g, b.key)}
             {/each}
+            {#if b.far.length > 0}
+              <li class="far-heading">Need more than {ALMOST_FITS_FACTOR}× your memory ({b.far.length})</li>
+              {#each b.far as g (g.name)}
+                {@render modelItem(g, b.key)}
+              {/each}
+            {/if}
           </ul>
         </div>
       </dialog>
@@ -285,14 +323,21 @@
   </section>
 {:else}
   <section class="results">
-    <p class="summary" use:watchSeen={groupedFits.length === 0}>
-      <strong>{totalFit}</strong> of {models.length} model configurations can run on
+    <p class="summary" use:watchSeen={!pick && groupedFits.length === 0}>
+      <strong>{summary.runs}</strong> of {summary.total} models run on
       <strong>{vram} GB</strong>{#if systemRamGB != null}&nbsp;VRAM + <strong>{systemRamGB} GB</strong> system RAM{/if}
       {#if minContextK != null} with at least <strong>{contextLabel(minContextK)}</strong> context{/if}
-      {#if minTokPerSec != null} at <strong>{minTokPerSec}+ tok/s</strong>{/if}
-      — sorted by quality
+      {#if minTokPerSec != null && speedKnown} at <strong>{minTokPerSec}+ tok/s</strong>{/if}
+      {#if requiredFeatures.length > 0} with <strong>{requiredFeatures.map((f) => FEATURE_LABELS[f] ?? f).join(' + ')}</strong>{/if}{#if summary.counts.filteredOut > 0}; <a href="#group-filteredOut" onclick={() => (hiddenOpen = true)}>{summary.counts.filteredOut} hidden by your filters</a>{/if}
     </p>
-    <ResultsSummary {summary} {showTopPicks} />
+
+    {#if pick}
+      <div class="answer" use:watchSeen={true}>
+        {@render answer?.(pick, modelHref(pick.entry.name))}
+      </div>
+    {/if}
+
+    <ResultsSummary {summary} {showTopPicks} pickName={pick?.entry.name ?? null} {linkQuery} />
     <div class="results-meta">
       <div class="sort-control">
         <label for="sort-select">Ranked by</label>
@@ -321,7 +366,22 @@
     {@render group(buckets[0])}
     {@render group(buckets[1])}
 
-    <!-- Optional content between the tight-fit and doesn't-fit groups (e.g. the email signup) -->
+    <!-- Models that run but fail a filter the user set: listed, collapsed, with the reason -->
+    {#if groupedHidden.length > 0}
+      <details class="group hidden-group" id="group-filteredOut" bind:open={hiddenOpen}>
+        <summary><h3>Hidden by your filters <span class="group-count">{groupedHidden.length}</span></h3></summary>
+        <ul>
+          {#each groupedHidden as g (g.name)}
+            <li class="hidden-item">
+              <a class="model-name" href={modelHref(g.name)}>{g.name}</a>
+              <span class="variant-need">{hiddenReasons(g.variants[0]).join(' · ')}</span>
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
+
+    <!-- Optional content before the doesn't-fit group (the email signup on GPU and VRAM pages) -->
     {@render beforeNoFit?.()}
 
     {@render group(buckets[2])}
@@ -608,6 +668,49 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
     padding-right: 0.25rem;
+  }
+
+  .group-empty {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  /* Hidden by your filters: collapsed, neutral */
+  .hidden-group {
+    background: var(--surface);
+  }
+
+  .hidden-group summary {
+    cursor: pointer;
+    list-style-position: inside;
+  }
+
+  .hidden-group summary h3 {
+    display: inline-flex;
+    margin-bottom: 0;
+    color: var(--text-muted);
+  }
+
+  .hidden-group[open] summary {
+    margin-bottom: 0.75rem;
+  }
+
+  .hidden-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .far-heading {
+    margin-top: 0.5rem;
+    padding: 0.25rem 0;
+    background: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
   }
 
   .group.fits h3 { color: var(--fits); }
