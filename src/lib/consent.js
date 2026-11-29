@@ -6,15 +6,39 @@
  *   doesn't apply → load, as before;
  * - GDPR applies → load only after the visitor has given the consents below,
  *   and opt out again if they withdraw them;
- * - no CMP within CMP_WAIT_MS (usually an ad blocker) → guess from the time
- *   zone: European zones don't load, everything else does.
+ * - no CMP within CMP_WAIT_MS of the ads being requested (usually an ad
+ *   blocker) → guess from the time zone: European zones don't load,
+ *   everything else does. AdSense, which brings the CMP, loads on the first
+ *   interaction or ADS_DELAY_MS after the load event (src/app.html), which
+ *   sets window.__adsRequestedAt; the wait runs from then.
  * Do Not Track always wins. Nothing captured before the decision is kept:
  * window.posthog doesn't exist until PostHog is loaded, so analytics.js calls
  * are no-ops until then.
  */
 
-/** How long to wait for the CMP's __tcfapi before falling back to the time zone. */
+/** How long to wait for the CMP's __tcfapi, from the ads request, before falling back to the time zone. */
 export const CMP_WAIT_MS = 4000;
+
+/**
+ * The ad loader in src/app.html requests AdSense this long after the load
+ * event, unless the visitor interacts first. It's a literal there (an inline
+ * script can't import); consent.test.js checks the two agree.
+ */
+export const ADS_DELAY_MS = 3000;
+
+/** Slack for a slow load event when the loader never reports a request (see cmpWaitOver). */
+export const ADS_BACKSTOP_SLACK_MS = 5000;
+
+/**
+ * Whether the wait for the CMP is over: `waitMs` after the ads were requested.
+ * If the loader never reports a request (it always should), give up at the
+ * latest it could have come plus the wait: ADS_DELAY_MS + waitMs + slack after mount.
+ * @param {{ now: number, mountedAt: number, adsRequestedAt?: number|null, waitMs?: number }} t
+ */
+export function cmpWaitOver({ now, mountedAt, adsRequestedAt = null, waitMs = CMP_WAIT_MS }) {
+  if (adsRequestedAt != null) return now - adsRequestedAt >= waitMs;
+  return now - mountedAt >= ADS_DELAY_MS + waitMs + ADS_BACKSTOP_SLACK_MS;
+}
 
 /**
  * TCF purposes the visitor must consent to for the site's own use ("purposes
@@ -126,11 +150,13 @@ export function watchAnalyticsConsent({ start, stop, waitMs = CMP_WAIT_MS }) {
     });
   };
 
-  const startedAt = Date.now();
+  const mountedAt = Date.now();
   let timer;
   const poll = () => {
     if (typeof window.__tcfapi === 'function') return listen();
-    if (Date.now() - startedAt >= waitMs) return apply(shouldLoadAnalytics({ ...base, cmpAvailable: false }));
+    if (cmpWaitOver({ now: Date.now(), mountedAt, adsRequestedAt: window.__adsRequestedAt ?? null, waitMs })) {
+      return apply(shouldLoadAnalytics({ ...base, cmpAvailable: false }));
+    }
     timer = setTimeout(poll, 100);
   };
   poll();

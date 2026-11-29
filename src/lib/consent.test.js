@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   isConsentTimeZone,
@@ -5,6 +7,9 @@ import {
   shouldLoadAnalytics,
   doNotTrack,
   watchAnalyticsConsent,
+  cmpWaitOver,
+  ADS_DELAY_MS,
+  ADS_BACKSTOP_SLACK_MS,
   CMP_WAIT_MS,
 } from './consent.js';
 
@@ -211,8 +216,41 @@ describe('watchAnalyticsConsent', () => {
   });
 
   it('without a CMP, starts after the wait outside Europe', () => {
+    window.__adsRequestedAt = Date.now();
     watchAnalyticsConsent({ start, stop });
     vi.advanceTimersByTime(CMP_WAIT_MS - 200);
+    expect(start).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('times the wait from the ads request, not from mount', () => {
+    // The loader requests AdSense (which brings the CMP) 3 s after load
+    watchAnalyticsConsent({ start, stop });
+    vi.advanceTimersByTime(ADS_DELAY_MS);
+    expect(start).not.toHaveBeenCalled();
+    window.__adsRequestedAt = Date.now();
+    vi.advanceTimersByTime(CMP_WAIT_MS - 200);
+    expect(start).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300);
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('a CMP that arrives with the deferred ads is used, not the fallback', () => {
+    watchAnalyticsConsent({ start, stop });
+    vi.advanceTimersByTime(ADS_DELAY_MS + 1000);
+    window.__adsRequestedAt = Date.now();
+    installCmp();
+    vi.advanceTimersByTime(100);
+    emit(tc('cmpuishown'));
+    expect(start).not.toHaveBeenCalled();
+    emit(tc('useractioncomplete', [1, 8, 9]));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back even if the loader never reports a request', () => {
+    watchAnalyticsConsent({ start, stop });
+    vi.advanceTimersByTime(ADS_DELAY_MS + CMP_WAIT_MS + ADS_BACKSTOP_SLACK_MS - 200);
     expect(start).not.toHaveBeenCalled();
     vi.advanceTimersByTime(300);
     expect(start).toHaveBeenCalledTimes(1);
@@ -245,5 +283,31 @@ describe('watchAnalyticsConsent', () => {
     emit(tc('cmpuishown'));
     cleanup();
     expect(window.__tcfapi).toHaveBeenCalledWith('removeEventListener', 2, expect.any(Function), 1);
+  });
+});
+
+describe('cmpWaitOver', () => {
+  it('runs CMP_WAIT_MS from the ads request', () => {
+    expect(cmpWaitOver({ now: 10_000, mountedAt: 0, adsRequestedAt: 7_000 })).toBe(false); // 3 s since the request
+    expect(cmpWaitOver({ now: 11_000, mountedAt: 0, adsRequestedAt: 7_000 })).toBe(true); // 4 s
+  });
+
+  it('uses the backstop from mount when there was no request', () => {
+    // 3 s delay + 4 s wait + 5 s slack = 12 s
+    expect(cmpWaitOver({ now: 11_999, mountedAt: 0 })).toBe(false);
+    expect(cmpWaitOver({ now: 12_000, mountedAt: 0 })).toBe(true);
+  });
+});
+
+describe('the ad loader in src/app.html', () => {
+  const html = readFileSync(fileURLToPath(new URL('../app.html', import.meta.url)), 'utf8');
+
+  it('waits ADS_DELAY_MS after load, as consent.js assumes', () => {
+    expect(html).toContain(`setTimeout(load, ${ADS_DELAY_MS})`);
+    expect(html).toContain('window.__adsRequestedAt = Date.now()');
+  });
+
+  it('has no AdSense script tag of its own in the head', () => {
+    expect(html).not.toMatch(/<script[^>]*src="https:\/\/pagead2/);
   });
 });
