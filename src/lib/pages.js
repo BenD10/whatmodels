@@ -28,9 +28,10 @@ export function monthYearLabel(isoDate) {
 
 /**
  * Every URL in the sitemap. Pages built from the data (including /models,
- * whose release notes come from releases.json, and the /data dataset docs)
- * carry DATA_UPDATED as their lastmod; hand-written pages (primer, privacy)
- * have no reliable date, so they carry none rather than a made-up one. Moved pages (redirects.js) are
+ * whose release notes come from releases.json, and /primer, whose dataset
+ * section quotes the data's counts and date) carry DATA_UPDATED as their
+ * lastmod; hand-written pages (privacy) have no reliable date, so they carry
+ * none rather than a made-up one. Moved pages (redirects.js) are
  * stubs and are left out.
  * @param {Array} gpus  gpus.json
  * @param {Array} models  models.json
@@ -44,8 +45,8 @@ export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED) {
     data('/', '1.0', 'weekly'),
     data('/gpus', '0.8', 'weekly'),
     data('/models', '0.8', 'weekly'),
-    fixed('/primer', '0.8', 'monthly'),
-    data('/data/', '0.6', 'monthly'),
+    // Its dataset section quotes the data's counts and date
+    data('/primer', '0.8', 'monthly'),
     fixed('/privacy', '0.3', 'yearly'),
     ...gpus.map((g) => data(`/gpu/${g.id}`, '0.7', 'monthly')),
     ...modelPages(models).map((m) => data(`/model/${m.slug}`, '0.7', 'monthly')),

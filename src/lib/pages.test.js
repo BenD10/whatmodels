@@ -146,7 +146,7 @@ describe('sitemapEntries', () => {
   it('lists every GPU and model page once, plus the static pages', () => {
     const expected = [
       '/', '/gpus', '/models',
-      '/primer', '/data/', '/privacy',
+      '/primer', '/privacy',
       ...gpusData.map((g) => `/gpu/${g.id}`),
       ...modelPages(modelsData).map((m) => `/model/${m.slug}`),
     ];
@@ -156,14 +156,14 @@ describe('sitemapEntries', () => {
 
   it('dates data-driven pages by the data release, and invents no date for the rest', () => {
     for (const e of entries) {
-      const fromData = e.path === '/' || ['/gpu', '/model', '/data'].some((p) => e.path.startsWith(p));
+      const fromData = e.path === '/' || ['/gpu', '/model', '/primer'].some((p) => e.path.startsWith(p));
       expect(e.lastmod, e.path).toBe(fromData ? '2026-11-13' : null);
     }
     expect(sitemapEntries([], [])[0].lastmod).toBe(DATA_UPDATED);
   });
 
   it('leaves out the moved pages, which are stubs', () => {
-    for (const p of paths) expect(p, p).not.toMatch(/^\/(vram|new)\b/);
+    for (const p of paths) expect(p, p).not.toMatch(/^\/(vram|new|about)\b|^\/data\//);
   });
 });
 

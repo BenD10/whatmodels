@@ -145,10 +145,10 @@ export function gpuIndexData(gpus) {
 }
 
 /**
- * Data for /data/: only the counts the docs page quotes.
+ * Data for /primer: only the counts its dataset section (#data) quotes.
  * @param {Array} models  models.json
  * @param {Array} gpus  gpus.json
  */
-export function datasetPageData(models, gpus) {
+export function primerPageData(models, gpus) {
   return { modelRows: models.length, modelCount: modelPages(models).length, gpuCount: gpus.length };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { datasetPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
+import { primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
 import releasesData from '../data/releases.json';
 import { releaseView } from '../releases.js';
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, summarizeResults, upgradeOptionsFor } from '../calculations.js';
@@ -122,7 +122,7 @@ describe('index pages', () => {
   });
 
   it('/data/ gets row counts', () => {
-    expect(datasetPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
+    expect(primerPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
   });
 });
 

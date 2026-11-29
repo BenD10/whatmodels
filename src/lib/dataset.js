@@ -2,7 +2,7 @@
  * The public dataset served at /data/models.json and /data/gpus.json: the
  * site's own data, wrapped in a small envelope with a fixed field order so
  * diffs between releases stay clean. Pure functions; the routes and the
- * /data docs page share them.
+ * dataset docs (the #data section of /primer) share them.
  *
  * Schema policy: adding a field or a row keeps SCHEMA_VERSION; renaming or
  * removing a field, or changing a field's unit or meaning, bumps it.
@@ -12,7 +12,11 @@ import { DATA_UPDATED, SITE_NAME, SITE_URL, modelSlug } from './pages.js';
 
 export const SCHEMA_VERSION = 1;
 export const DATASET_LICENSE = 'MIT';
+// The envelope's `docs` URL. It was the /data/ docs page, now a stub to
+// DATASET_PAGE_PATH; kept as is so the published files don't change.
 export const DATASET_DOCS_PATH = '/data/';
+/** Where the dataset is documented now. */
+export const DATASET_PAGE_PATH = '/primer#data';
 export const DATASET_PATHS = { models: '/data/models.json', gpus: '/data/gpus.json' };
 
 /**
@@ -133,7 +137,7 @@ export function datasetLd({ name, description, updated = DATA_UPDATED, modelCoun
     '@type': 'Dataset',
     name,
     description,
-    url: `${SITE_URL}${DATASET_DOCS_PATH}`,
+    url: `${SITE_URL}${DATASET_PAGE_PATH}`,
     license: 'https://opensource.org/licenses/MIT',
     isAccessibleForFree: true,
     dateModified: updated,

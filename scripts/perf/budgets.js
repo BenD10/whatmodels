@@ -36,8 +36,7 @@ export const budgets = {
     home: 'index.html',
     'gpu/[slug]': /^gpu\/[^/]+\.html$/,
     // Moved pages: prerendered redirect stubs (Redirect.svelte), no client JS
-    stub: /^(vram|new)\/[^/]+\.html$/,
-    data: 'data/index.html',
+    stub: /^(vram\/[^/]+|new\/[^/]+|data\/index|about)\.html$/,
     'model/[slug]': /^model\/[^/]+\.html$/,
     models: 'models.html',
     gpus: 'gpus.html',
@@ -58,7 +57,9 @@ export const budgets = {
     'gpu/[slug]': { jsGzip: 60 * KiB, htmlGzip: 22 * KiB },
     stub: { jsGzip: 1 * KiB, cssGzip: 3 * KiB, htmlGzip: 4 * KiB, jsFiles: 0 },
     'model/[slug]': { jsGzip: 55 * KiB, htmlGzip: 12 * KiB },
-    data: { jsGzip: 53 * KiB },
+    // Took in the /data/ docs and the About page on 2026-11-29: 46.2 -> 53.2 KiB JS (its prose
+    // is in the component), 5.1 -> 10.7 KiB HTML. /data/ alone had 49.0 / 53 KiB.
+    primer: { jsGzip: 56 * KiB, htmlGzip: 12 * KiB },
     // Took in What's new (11 pages) as its release notes on 2026-11-29: 7.0 -> 12.1 KiB HTML
     models: { jsGzip: 48 * KiB, htmlGzip: 14 * KiB },
   },

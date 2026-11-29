@@ -9,6 +9,8 @@ const SITE = 'https://whatmodelscanirun.com';
 export const STUBS = [
   ...[8, 12, 16, 24, 32, 48, 64, 96, 128].map((size) => [`/vram/${size}gb`, `/?vram=${size}`]),
   ['/new/', '/models#release-notes'],
+  ['/data/', '/primer#data'],
+  ['/about', '/primer#about'],
   ...releases.map((r) => [`/new/${r.date}`, `/models#${r.date}`]),
 ];
 
@@ -26,7 +28,10 @@ async function readStub(page, request, path) {
       robots: doc.querySelector('meta[name="robots"]')?.getAttribute('content') ?? null,
       links: [...doc.querySelectorAll('main a')].map((a) => a.getAttribute('href')),
       h1: doc.querySelectorAll('h1').length,
-      scripts: doc.querySelectorAll('script[src], link[rel="modulepreload"]').length,
+      // The site's own JS (app.html's third-party AdSense tag is on every page)
+      scripts: [...doc.querySelectorAll('script[src], link[rel="modulepreload"]')].filter(
+        (el) => !/^https?:/.test(el.getAttribute('src') ?? el.getAttribute('href'))
+      ).length,
     };
   }, html);
 }
@@ -48,7 +53,7 @@ for (const [path, target] of STUBS) {
     expect(resolve(url)).toBe(target);
     expect(stub.links.map(resolve)).toContain(target);
     expect(stub.h1).toBe(1);
-    // A stub only redirects: no app JS
+    // A stub only redirects: none of the site's JS
     expect(stub.scripts).toBe(0);
   });
 }

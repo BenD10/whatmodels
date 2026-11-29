@@ -21,7 +21,7 @@ The data behind the site is published as an open, MIT-licensed JSON dataset, reb
 curl -s https://whatmodelscanirun.com/data/models.json | jq '.models[0]'
 ```
 
-Every field, its units, how it's measured and the schema-version policy are documented at **[whatmodelscanirun.com/data](https://whatmodelscanirun.com/data/)**. Attribution with a link is appreciated.
+Every field, its units, how it's measured and the schema-version policy are documented in the **[data section of How it works](https://whatmodelscanirun.com/primer#data)**. Attribution with a link is appreciated.
 
 ---
 
@@ -45,8 +45,11 @@ src/
 │   ├── +layout.svelte              # Shell: header, nav, footer, global CSS import
 │   ├── +page.svelte                # Main page: wires GpuInput ↔ ModelResults
 │   ├── gpus/ , gpu/[slug]/         # GPU index and one landing page per GPU
-│   ├── models/ , model/[slug]/     # Model index and one landing page per model
-│   ├── primer/ , privacy/          # Static content pages
+│   ├── models/ , model/[slug]/     # Model index (with the release notes) and one landing page per model
+│   ├── primer/                     # How it works: primer, methodology, dataset docs, about
+│   ├── privacy/                    # Privacy policy
+│   ├── data/*.json , new.xml       # The open dataset and the release-notes RSS feed
+│   ├── vram/ , new/ , data/ , about/  # Stubs for moved pages (Redirect.svelte)
 │   └── sitemap.xml/                # Prerendered sitemap
 └── lib/
     ├── calculations.js             # All fit / context / speed logic (pure functions)

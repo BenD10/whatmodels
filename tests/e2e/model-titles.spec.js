@@ -27,7 +27,7 @@ test.describe('home, index and primer snippets use searchers\' wording', () => {
     for (const [path, h1] of [
       ['/models', /^Local LLM VRAM requirements: \d+ models compared$/],
       ['/gpus', /^Best local LLMs for your GPU: \d+ graphics cards and chips$/],
-      ['/primer', /^How to run LLMs locally: a primer$/],
+      ['/primer', /^How it works: running LLMs locally$/],
     ]) {
       await page.goto(path);
       await expect(page.locator('h1'), path).toHaveText(h1);

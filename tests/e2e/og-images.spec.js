@@ -11,7 +11,6 @@ const PAGES = [
   { path: '/model/qwen3-5-27b', image: '/og/model/qwen3-5-27b.png', alt: /^Qwen3\.5 27B / },
   { path: '/', image: '/og/site.png', alt: /^What Models\?/ },
   { path: '/primer', image: '/og/site.png', alt: /^What Models\?/ },
-  { path: '/data/', image: '/og/site.png', alt: /^What Models\?/ },
 ];
 
 for (const { path, image, alt } of PAGES) {
