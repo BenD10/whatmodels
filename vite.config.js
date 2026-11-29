@@ -1,9 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import svelteConfig from './svelte.config.js';
+import { resultModels } from './src/lib/projections.js';
+
+const MODELS_JSON = fileURLToPath(new URL('./src/lib/data/models.json', import.meta.url));
+
+/**
+ * `virtual:result-models`: models.json cut to RESULT_MODEL_FIELDS
+ * ($lib/projections.js) when the bundle is built, for the home tool, which
+ * needs every model in the browser but not their notes, repos or IDs.
+ */
+function resultModelsModule() {
+  const id = 'virtual:result-models';
+  const resolved = '\0' + id;
+  return {
+    name: 'result-models',
+    resolveId(source) {
+      if (source === id) return resolved;
+    },
+    load(source) {
+      if (source !== resolved) return;
+      this.addWatchFile(MODELS_JSON);
+      const rows = resultModels(JSON.parse(readFileSync(MODELS_JSON, 'utf8')));
+      // JSON.parse of a string literal parses faster than the same object literal
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(rows))});`;
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [resultModelsModule(), sveltekit()],
   define: {
     // The deploy's base path, always absolute ('' on the custom domain). `base`
     // from $app/paths is relative while prerendering ("..") and absolute URLs

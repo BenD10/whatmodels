@@ -1,8 +1,10 @@
+import models from '$lib/data/models.json';
 import releases from '$lib/data/releases.json';
+import { modelIndexData } from '$lib/server/pageData.js';
 
-// Only the newest release's date, title and model names reach the page, not
-// all of releases.json, which grows with every data release.
+// Only each model's name, slug and minimum VRAM reach the page, not models.json;
+// and only the newest release's date, title and model names, not releases.json
 export function load() {
   const { date, title, models_added } = releases[0];
-  return { latestRelease: { date, title, models: models_added } };
+  return { ...modelIndexData(models), latestRelease: { date, title, models: models_added } };
 }

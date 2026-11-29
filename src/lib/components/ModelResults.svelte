@@ -1,14 +1,13 @@
 <script>
   import { base } from '$app/paths';
-  import allModels from '$lib/data/models.json';
-  import gpus from '$lib/data/gpus.json';
   import { TIGHT_FIT_CONTEXT_K, contextLabel, tokLabel, bucketModels, cheapestGpusFor, groupByBestStatus, summarizeResults } from '$lib/calculations.js';
   import { trackFilterChanged } from '$lib/analytics.js';
   import { modelSlug } from '$lib/pages.js';
   import ResultsSummary from '$lib/components/ResultsSummary.svelte';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
 
-  let { vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home' } = $props();
+  // models: rows with at least RESULT_MODEL_FIELDS ($lib/projections.js); gpus: the GPUs to suggest upgrades from
+  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home' } = $props();
 
   function onSortByChange(e) {
     sortBy = e.target.value;
@@ -20,7 +19,7 @@
 
   let results = $derived.by(() => {
     if (vram == null) return null;
-    return bucketModels(allModels, vram, bandwidth, minContextK, minTokPerSec, requiredFeatures, sortBy, systemRamGB);
+    return bucketModels(models, vram, bandwidth, minContextK, minTokPerSec, requiredFeatures, sortBy, systemRamGB);
   });
 
   // Each model appears once, under the best status any of its quantizations reaches
@@ -30,11 +29,14 @@
   let groupedNoFit = $derived(byStatus.noFit);
 
   // All quantizations of each model, for upgrade suggestions
-  const variantsByName = new Map();
-  for (const m of allModels) {
-    if (!variantsByName.has(m.name)) variantsByName.set(m.name, []);
-    variantsByName.get(m.name).push(m);
-  }
+  let variantsByName = $derived.by(() => {
+    const byName = new Map();
+    for (const m of models) {
+      if (!byName.has(m.name)) byName.set(m.name, []);
+      byName.get(m.name).push(m);
+    }
+    return byName;
+  });
 
   // Models that don't run well here: the cheapest GPUs with more VRAM that run them well
   let upgradeSuggestions = $derived.by(() => {
@@ -268,7 +270,7 @@
 {:else}
   <section class="results">
     <p class="summary">
-      <strong>{totalFit}</strong> of {allModels.length} model configurations can run on
+      <strong>{totalFit}</strong> of {models.length} model configurations can run on
       <strong>{vram} GB</strong>{#if systemRamGB != null}&nbsp;VRAM + <strong>{systemRamGB} GB</strong> system RAM{/if}
       {#if minContextK != null} with at least <strong>{contextLabel(minContextK)}</strong> context{/if}
       {#if minTokPerSec != null} at <strong>{minTokPerSec}+ tok/s</strong>{/if}

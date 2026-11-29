@@ -745,7 +745,7 @@ export function summarizeResults({ fits, tight, noFit }) {
 }
 
 /** GPUs we can suggest buying: discrete, with a known launch MSRP (Apple Silicon isn't sold as a GPU). */
-function isBuyableGpu(gpu) {
+export function isBuyableGpu(gpu) {
   return gpu.manufacturer !== 'Apple' && gpu.msrp_usd != null && gpu.vram_gb != null;
 }
 
