@@ -7,7 +7,23 @@
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
 
   // models: rows with at least RESULT_MODEL_FIELDS ($lib/projections.js); gpus: the GPUs to suggest upgrades from
-  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home' } = $props();
+  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null } = $props();
+
+  /**
+   * Calls `onseen(fitsCount)` once, the first time `node` is at least half on
+   * screen (the analytics results_seen event). Inert without an `onseen` callback.
+   */
+  function watchSeen(node, enabled) {
+    if (!enabled || !onseen || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        onseen(summary?.counts.fits ?? 0);
+      }
+    }, { threshold: 0.5 });
+    io.observe(node);
+    return { destroy: () => io.disconnect() };
+  }
 
   function onSortByChange(e) {
     sortBy = e.target.value;
@@ -232,7 +248,7 @@
      is always rendered (closed) so prerendered pages keep every model link. -->
 {#snippet group(b)}
   {#if b.groups.length > 0}
-    <div class="group {b.cls}" id="group-{b.key}">
+    <div class="group {b.cls}" id="group-{b.key}" use:watchSeen={b.key === 'fits'}>
       <h3>{b.title} <span class="group-count">{b.groups.length}</span></h3>
       <ul>
         {#each b.groups.slice(0, PREVIEW_COUNT) as g (g.name)}
@@ -269,7 +285,7 @@
   </section>
 {:else}
   <section class="results">
-    <p class="summary">
+    <p class="summary" use:watchSeen={groupedFits.length === 0}>
       <strong>{totalFit}</strong> of {models.length} model configurations can run on
       <strong>{vram} GB</strong>{#if systemRamGB != null}&nbsp;VRAM + <strong>{systemRamGB} GB</strong> system RAM{/if}
       {#if minContextK != null} with at least <strong>{contextLabel(minContextK)}</strong> context{/if}
