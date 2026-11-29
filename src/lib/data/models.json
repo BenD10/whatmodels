@@ -4245,5 +4245,277 @@
     ],
     "notes": "JetBrains' coding-focused sparse MoE, 12B total with 2.5B active (64 experts, 8 per token). The direct-answer sibling of Mellum2.1 Thinking, with the same architecture: RL-trained in real repositories, it answers without a chain of thought for fast agentic work. 28 layers: 7 full-attention (4 KV heads, head_dim 128) and 21 sliding-window (1,024 tokens), so only the full-attention layers grow the KV cache. 128K context. SWE-bench Verified 40.4, SWE-bench Pro 20.0 (JetBrains self-reported, Pi harness). MMLU-Pro not published (MMLU-Redux 82.8). Weight excludes the MTP head files. Official JetBrains GGUF. Apache 2.0. GGUF Q8_0 file size.",
     "active_weight_gb": 2.48
+  },
+  {
+    "id": "gpt-oss-120b-q4",
+    "name": "GPT-OSS 120B",
+    "params_b": 116.83,
+    "quantization": "Q4_K_M",
+    "weight_gb": 58.46,
+    "gguf_repo": "unsloth/gpt-oss-120b-GGUF",
+    "gguf_shards": 2,
+    "kv_per_1k_gb": 0.034,
+    "max_context_k": 128,
+    "layers": 36,
+    "mmlu_score": null,
+    "swe_bench_score": 62.4,
+    "features": [
+      "reasoning",
+      "tool_use"
+    ],
+    "notes": "MoE: 116.8B total, 5.1B active (128 experts, 4 per token). OpenAI open-weight model, the larger sibling of GPT-OSS 20B. 36 layers alternating 128-token sliding-window and full attention (8 KV heads, head_dim 64); only the 18 full-attention layers hold a growing cache. 131K context (YaRN). FFN experts ship natively as MXFP4, so every GGUF is ~58-61 GiB: following the GPT-OSS 20B rows, Q4_K_M and Q8_0 are unsloth's files of those names, which quantize the non-expert tensors (attention, embeddings, router) and keep the experts in MXFP4. The Q8_0 is therefore barely larger than the Q4_K_M and close to ggml-org's native MXFP4 file (59.03 GiB); the plausibility warning on Q8_0 is expected. Split as 2 files each. SWE-bench Verified 62.4 (high reasoning, OpenAI model card, arXiv 2508.10925). OpenAI publishes plain MMLU (90.0 high), not MMLU-Pro; Vals AI lists 79.17 MMLU-Pro without a reasoning-effort setting, so left null. Active params: 5.1B (gpt-oss-120b model card). Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 2.55
+  },
+  {
+    "id": "gpt-oss-120b-q8",
+    "name": "GPT-OSS 120B",
+    "params_b": 116.83,
+    "quantization": "Q8_0",
+    "weight_gb": 59.03,
+    "gguf_repo": "unsloth/gpt-oss-120b-GGUF",
+    "gguf_shards": 2,
+    "kv_per_1k_gb": 0.034,
+    "max_context_k": 128,
+    "layers": 36,
+    "mmlu_score": null,
+    "swe_bench_score": 62.4,
+    "features": [
+      "reasoning",
+      "tool_use"
+    ],
+    "notes": "MoE: 116.8B total, 5.1B active (128 experts, 4 per token). OpenAI open-weight model, the larger sibling of GPT-OSS 20B. 36 layers alternating 128-token sliding-window and full attention (8 KV heads, head_dim 64); only the 18 full-attention layers hold a growing cache. 131K context (YaRN). FFN experts ship natively as MXFP4, so every GGUF is ~58-61 GiB: following the GPT-OSS 20B rows, Q4_K_M and Q8_0 are unsloth's files of those names, which quantize the non-expert tensors (attention, embeddings, router) and keep the experts in MXFP4. The Q8_0 is therefore barely larger than the Q4_K_M and close to ggml-org's native MXFP4 file (59.03 GiB); the plausibility warning on Q8_0 is expected. Split as 2 files each. SWE-bench Verified 62.4 (high reasoning, OpenAI model card, arXiv 2508.10925). OpenAI publishes plain MMLU (90.0 high), not MMLU-Pro; Vals AI lists 79.17 MMLU-Pro without a reasoning-effort setting, so left null. Active params: 5.1B (gpt-oss-120b model card). Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.58
+  },
+  {
+    "id": "minicpm5-2b-q4",
+    "name": "MiniCPM5 2B",
+    "params_b": 2.52,
+    "quantization": "Q4_K_M",
+    "weight_gb": 1.45,
+    "gguf_repo": "openbmb/MiniCPM5-2B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.04,
+    "max_context_k": 128,
+    "layers": 42,
+    "mmlu_score": 70.8,
+    "swe_bench_score": 46.4,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's dense 2B on-device model, the second of the MiniCPM5 series after MiniCPM5-1B; final release post-trained with SFT, RL and on-policy distillation, with deep-thinking and tool-calling modes. 42 layers, all full attention (GQA, 2 KV heads, head_dim 128), Llama architecture. 131K context. MMLU-Pro 70.8 and SWE-bench Verified 46.4 from the card's headline table (SWE-bench Pro 14.4 not used). Official openbmb GGUF. Apache 2.0. GGUF Q4_K_M file size."
+  },
+  {
+    "id": "minicpm5-2b-q8",
+    "name": "MiniCPM5 2B",
+    "params_b": 2.52,
+    "quantization": "Q8_0",
+    "weight_gb": 2.5,
+    "gguf_repo": "openbmb/MiniCPM5-2B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.04,
+    "max_context_k": 128,
+    "layers": 42,
+    "mmlu_score": 70.8,
+    "swe_bench_score": 46.4,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's dense 2B on-device model, the second of the MiniCPM5 series after MiniCPM5-1B; final release post-trained with SFT, RL and on-policy distillation, with deep-thinking and tool-calling modes. 42 layers, all full attention (GQA, 2 KV heads, head_dim 128), Llama architecture. 131K context. MMLU-Pro 70.8 and SWE-bench Verified 46.4 from the card's headline table (SWE-bench Pro 14.4 not used). Official openbmb GGUF. Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "minicpm-v-4.7-1b-q4",
+    "name": "MiniCPM-V 4.7 1B",
+    "params_b": 1.55,
+    "quantization": "Q4_K_M",
+    "weight_gb": 0.63,
+    "gguf_repo": "openbmb/MiniCPM-V-4.7-1B-gguf",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.011,
+    "max_context_k": 256,
+    "layers": 24,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's on-device vision-language model, the small sibling of MiniCPM-V 4.7 35B A3B, on a Qwen3.5-style hybrid text backbone with an early-compression ViT (mixed 4x/16x visual tokens). 24 layers: 6 full-attention (2 KV heads, head_dim 256) and 18 linear-attention, so only the 6 full-attention layers grow the KV cache. 262K context. Instruct and thinking modes, tool calling. MMLU-Pro and SWE-bench Verified not published. Official openbmb GGUF: the root files (thinking off in the embedded template); the thinking/ copies are the same size. Weight excludes the mmproj and dspark draft files. Apache 2.0. GGUF Q4_K_M file size."
+  },
+  {
+    "id": "minicpm-v-4.7-1b-q8",
+    "name": "MiniCPM-V 4.7 1B",
+    "params_b": 1.55,
+    "quantization": "Q8_0",
+    "weight_gb": 1.01,
+    "gguf_repo": "openbmb/MiniCPM-V-4.7-1B-gguf",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.011,
+    "max_context_k": 256,
+    "layers": 24,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's on-device vision-language model, the small sibling of MiniCPM-V 4.7 35B A3B, on a Qwen3.5-style hybrid text backbone with an early-compression ViT (mixed 4x/16x visual tokens). 24 layers: 6 full-attention (2 KV heads, head_dim 256) and 18 linear-attention, so only the 6 full-attention layers grow the KV cache. 262K context. Instruct and thinking modes, tool calling. MMLU-Pro and SWE-bench Verified not published. Official openbmb GGUF: the root files (thinking off in the embedded template); the thinking/ copies are the same size. Weight excludes the mmproj and dspark draft files. Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "k2-horizon-3.7b-q4",
+    "name": "K2-Horizon 3.7B",
+    "params_b": 5.06,
+    "quantization": "Q4_K_M",
+    "weight_gb": 2.94,
+    "gguf_repo": "IFM/K2-Horizon-3.7B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.137,
+    "max_context_k": 512,
+    "layers": 36,
+    "mmlu_score": null,
+    "swe_bench_score": 65.6,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) dense reasoning model, the small member of the K2-Horizon family: 5.06B stored parameters around a 3.7B core (large 250K-token vocabulary, untied embeddings). 36 full-attention layers (8 KV heads, head_dim 128), so KV cost grows quickly at its native 512K context. SWE-bench Verified 65.6 (released checkpoint, headline table), Terminal-Bench 2.1 39.7, BFCL v4 64.6. MMLU-Pro not published. Official IFM GGUF (files named K2-Horizon-4B). Apache 2.0. GGUF Q4_K_M file size."
+  },
+  {
+    "id": "k2-horizon-3.7b-q8",
+    "name": "K2-Horizon 3.7B",
+    "params_b": 5.06,
+    "quantization": "Q8_0",
+    "weight_gb": 5.02,
+    "gguf_repo": "IFM/K2-Horizon-3.7B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.137,
+    "max_context_k": 512,
+    "layers": 36,
+    "mmlu_score": null,
+    "swe_bench_score": 65.6,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) dense reasoning model, the small member of the K2-Horizon family: 5.06B stored parameters around a 3.7B core (large 250K-token vocabulary, untied embeddings). 36 full-attention layers (8 KV heads, head_dim 128), so KV cost grows quickly at its native 512K context. SWE-bench Verified 65.6 (released checkpoint, headline table), Terminal-Bench 2.1 39.7, BFCL v4 64.6. MMLU-Pro not published. Official IFM GGUF (files named K2-Horizon-4B). Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "k2-horizon-0.9b-q4",
+    "name": "K2-Horizon 0.9B",
+    "params_b": 1.08,
+    "quantization": "Q4_K_M",
+    "weight_gb": 0.62,
+    "gguf_repo": "IFM/K2-Horizon-0.9B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.053,
+    "max_context_k": 128,
+    "layers": 28,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) compact dense reasoning model, the smallest member of the K2-Horizon family: 1.08B stored parameters. 28 full-attention layers (8 KV heads, head_dim 64). 131K context via YaRN (8K native x16), unlike the 512K of its larger siblings. MMLU-Pro and SWE-bench Verified not published (card reports AIME, GPQA, LiveCodeBench, BFCL v4 28.0). Official IFM GGUF (files named K2-Horizon-1B). Apache 2.0. GGUF Q4_K_M file size."
+  },
+  {
+    "id": "k2-horizon-0.9b-q8",
+    "name": "K2-Horizon 0.9B",
+    "params_b": 1.08,
+    "quantization": "Q8_0",
+    "weight_gb": 1.07,
+    "gguf_repo": "IFM/K2-Horizon-0.9B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.053,
+    "max_context_k": 128,
+    "layers": 28,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) compact dense reasoning model, the smallest member of the K2-Horizon family: 1.08B stored parameters. 28 full-attention layers (8 KV heads, head_dim 64). 131K context via YaRN (8K native x16), unlike the 512K of its larger siblings. MMLU-Pro and SWE-bench Verified not published (card reports AIME, GPQA, LiveCodeBench, BFCL v4 28.0). Official IFM GGUF (files named K2-Horizon-1B). Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "k2-horizon-32b-q4",
+    "name": "K2-Horizon 32B",
+    "params_b": 34.78,
+    "quantization": "Q4_K_M",
+    "weight_gb": 19.63,
+    "gguf_repo": "IFM/K2-Horizon-32B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.244,
+    "max_context_k": 512,
+    "layers": 64,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) dense reasoning model, the large dense member of the K2-Horizon family: 34.78B stored parameters. 64 full-attention layers (8 KV heads, head_dim 128), so KV cost grows quickly at its native 512K context. Terminal-Bench 2.1 62.6, GPQA Diamond 82.8. MMLU-Pro and SWE-bench Verified not published. Official IFM GGUF. Apache 2.0. GGUF Q4_K_M file size."
+  },
+  {
+    "id": "k2-horizon-32b-q8",
+    "name": "K2-Horizon 32B",
+    "params_b": 34.78,
+    "quantization": "Q8_0",
+    "weight_gb": 34.43,
+    "gguf_repo": "IFM/K2-Horizon-32B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.244,
+    "max_context_k": 512,
+    "layers": 64,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "IFM (MBZUAI) dense reasoning model, the large dense member of the K2-Horizon family: 34.78B stored parameters. 64 full-attention layers (8 KV heads, head_dim 128), so KV cost grows quickly at its native 512K context. Terminal-Bench 2.1 62.6, GPQA Diamond 82.8. MMLU-Pro and SWE-bench Verified not published. Official IFM GGUF. Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "k2-horizon-375b-a23b-q4",
+    "name": "K2-Horizon 375B A23B",
+    "params_b": 379.17,
+    "quantization": "Q4_K_M",
+    "weight_gb": 221.47,
+    "gguf_repo": "bartowski/K2-Horizon-375B-A23B-GGUF",
+    "gguf_shards": 7,
+    "kv_per_1k_gb": 0.233,
+    "max_context_k": 512,
+    "layers": 61,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "MoE: 379.2B stored (375B headline), 23B active (192 routed experts, 8 per token, plus 1 shared; first 3 layers dense). IFM (MBZUAI) flagship of the K2-Horizon family. 61 full-attention layers (8 KV heads, head_dim 128), no sliding window, so KV cost grows quickly at its native 512K context. SWE-bench Pro 42.6 and Terminal-Bench 2.1 70.2 on the card; SWE-bench Verified and MMLU-Pro not published. IFM ships no GGUF; bartowski Q4_K_M (7 shards) and Q8_0 (11 shards), quantized with mainline llama.cpp b11462. Active params: 23B (model card). Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 13.43
+  },
+  {
+    "id": "k2-horizon-375b-a23b-q8",
+    "name": "K2-Horizon 375B A23B",
+    "params_b": 379.17,
+    "quantization": "Q8_0",
+    "weight_gb": 375.4,
+    "gguf_repo": "bartowski/K2-Horizon-375B-A23B-GGUF",
+    "gguf_shards": 11,
+    "kv_per_1k_gb": 0.233,
+    "max_context_k": 512,
+    "layers": 61,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "MoE: 379.2B stored (375B headline), 23B active (192 routed experts, 8 per token, plus 1 shared; first 3 layers dense). IFM (MBZUAI) flagship of the K2-Horizon family. 61 full-attention layers (8 KV heads, head_dim 128), no sliding window, so KV cost grows quickly at its native 512K context. SWE-bench Pro 42.6 and Terminal-Bench 2.1 70.2 on the card; SWE-bench Verified and MMLU-Pro not published. IFM ships no GGUF; bartowski Q4_K_M (7 shards) and Q8_0 (11 shards), quantized with mainline llama.cpp b11462. Active params: 23B (model card). Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 22.77
   }
 ]
