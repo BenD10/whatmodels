@@ -4081,5 +4081,169 @@
       "reasoning"
     ],
     "notes": "Nous Research's supervised fine-tune of Qwen3.8-27B that removes CCP-aligned framing and refusals on politically sensitive topics; architecture unchanged. 64 layers: 16 full-attention (4 KV heads, head_dim 256) and 48 linear-attention, so only the full-attention layers grow the KV cache. 262K context. Vision encoder kept, frozen, from Qwen3.8 27B. Nous reports no meaningful regression on general and agentic benchmarks but publishes no MMLU-Pro or SWE-bench Verified. Weight excludes the separate mmproj file. Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "inkling-2-mini-q4",
+    "name": "Inkling 2 Mini",
+    "params_b": 26.39,
+    "quantization": "Q4_K_M",
+    "weight_gb": 17.38,
+    "gguf_repo": "bartowski/Inkling-2-Mini-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.031,
+    "max_context_k": 1024,
+    "layers": 24,
+    "mmlu_score": null,
+    "swe_bench_score": 79.2,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Thinking Machines' looped sparse MoE: 24 layers of weights, with the middle 12 (layers 6-17) run three times with shared weights, so each token passes through 48 layer applications. 128 routed experts, 8 per token; 26.4B total, 3.4B active per pass and about 5.4B effective active per token over the three passes (card), which active_weight_gb uses because every pass reads its weights again. Attention is 5:1 local to global: 20 sliding-window layers (1,024 tokens) and 4 global layers (8 KV heads, head_dim 128, a relative-position bias instead of RoPE). llama.cpp gives each loop pass its own KV cache, so the 4 global layers hold 8 growing caches: KV set by hand to 0.031 (the script counted all 24 layers as full attention). 1M context as shipped. Natively multimodal (vision encoder in the mmproj file). SWE-bench Verified 79.2 (card, bash-only harness); DeepSWE v1.1 48.2, SWE-bench Pro v2 (Hard) 77.9. MMLU-Pro not published. Q4_K_M and Q8_0 from bartowski (unsloth ships only a UD Q4_K_M); weight excludes the mmproj and imatrix files. Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 3.56
+  },
+  {
+    "id": "inkling-2-mini-q8",
+    "name": "Inkling 2 Mini",
+    "params_b": 26.39,
+    "quantization": "Q8_0",
+    "weight_gb": 25.91,
+    "gguf_repo": "bartowski/Inkling-2-Mini-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.031,
+    "max_context_k": 1024,
+    "layers": 24,
+    "mmlu_score": null,
+    "swe_bench_score": 79.2,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Thinking Machines' looped sparse MoE: 24 layers of weights, with the middle 12 (layers 6-17) run three times with shared weights, so each token passes through 48 layer applications. 128 routed experts, 8 per token; 26.4B total, 3.4B active per pass and about 5.4B effective active per token over the three passes (card), which active_weight_gb uses because every pass reads its weights again. Attention is 5:1 local to global: 20 sliding-window layers (1,024 tokens) and 4 global layers (8 KV heads, head_dim 128, a relative-position bias instead of RoPE). llama.cpp gives each loop pass its own KV cache, so the 4 global layers hold 8 growing caches: KV set by hand to 0.031 (the script counted all 24 layers as full attention). 1M context as shipped. Natively multimodal (vision encoder in the mmproj file). SWE-bench Verified 79.2 (card, bash-only harness); DeepSWE v1.1 48.2, SWE-bench Pro v2 (Hard) 77.9. MMLU-Pro not published. Q4_K_M and Q8_0 from bartowski (unsloth ships only a UD Q4_K_M); weight excludes the mmproj and imatrix files. Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 5.3
+  },
+  {
+    "id": "inkling-2-small-q4",
+    "name": "Inkling 2 Small",
+    "params_b": 594.05,
+    "quantization": "Q4_K_M",
+    "weight_gb": 343.64,
+    "gguf_repo": "bartowski/Inkling-2-Small-GGUF",
+    "gguf_shards": 10,
+    "kv_per_1k_gb": 0.031,
+    "max_context_k": 1024,
+    "layers": 48,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Thinking Machines' larger sparse MoE: 594B total, 17B active (384 routed experts, 8 per token, no shared expert). 48 layers in a 5:1 local-to-global pattern: 40 sliding-window layers (1,024 tokens) and 8 global layers (8 KV heads, head_dim 128, a relative-position bias instead of RoPE), so only the 8 global layers grow the KV cache: KV set by hand to 0.031 (the script counted all 48 layers as full attention). 1M context as shipped. Natively multimodal (vision encoder in the mmproj file). DeepSWE v1.1 72.1, SWE-bench Pro v2 (Hard) 86.3, Global-MMLU-Lite 91.0 (card); MMLU-Pro and SWE-bench Verified not published. Q4_K_M and Q8_0 from bartowski: unsloth's Q8_0 is 359.97 GiB, far below the ~588 GiB a standard 8-bit file of 594B params needs, so it isn't a plain Q8_0. Weight excludes the mmproj files. Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 9.83
+  },
+  {
+    "id": "inkling-2-small-q8",
+    "name": "Inkling 2 Small",
+    "params_b": 594.05,
+    "quantization": "Q8_0",
+    "weight_gb": 587.76,
+    "gguf_repo": "bartowski/Inkling-2-Small-GGUF",
+    "gguf_shards": 17,
+    "kv_per_1k_gb": 0.031,
+    "max_context_k": 1024,
+    "layers": 48,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Thinking Machines' larger sparse MoE: 594B total, 17B active (384 routed experts, 8 per token, no shared expert). 48 layers in a 5:1 local-to-global pattern: 40 sliding-window layers (1,024 tokens) and 8 global layers (8 KV heads, head_dim 128, a relative-position bias instead of RoPE), so only the 8 global layers grow the KV cache: KV set by hand to 0.031 (the script counted all 48 layers as full attention). 1M context as shipped. Natively multimodal (vision encoder in the mmproj file). DeepSWE v1.1 72.1, SWE-bench Pro v2 (Hard) 86.3, Global-MMLU-Lite 91.0 (card); MMLU-Pro and SWE-bench Verified not published. Q4_K_M and Q8_0 from bartowski: unsloth's Q8_0 is 359.97 GiB, far below the ~588 GiB a standard 8-bit file of 594B params needs, so it isn't a plain Q8_0. Weight excludes the mmproj files. Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 16.82
+  },
+  {
+    "id": "ling-3.2-air-q4",
+    "name": "Ling 3.2 Air",
+    "params_b": 127.92,
+    "quantization": "Q4_K_M",
+    "weight_gb": 74.87,
+    "gguf_repo": "bartowski/Ling-3.2-air-GGUF",
+    "gguf_shards": 3,
+    "kv_per_1k_gb": 0.008,
+    "max_context_k": 256,
+    "layers": 42,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "inclusionAI's natively multimodal hybrid-linear sparse MoE: 124B total per the card (params_b from safetensors includes the vision encoder and MTP layer), 5.5B active (512 routed experts, 8 per token, plus 1 shared). 42 layers in a 5:1 pattern: 35 Kimi Delta Attention linear layers with fixed-size state and 7 gated MLA layers (kv_lora_rank 512 plus 64 RoPE dims, one latent per token), so only the 7 MLA layers grow the KV cache: KV set by hand to 0.008 (the script counted all 42 layers). 256K context as shipped. Artificial Analysis Intelligence Index v5.0.1 23, AutomationBench-AA 61%, Terminal-Bench 4.0 27% (card). MMLU-Pro and SWE-bench Verified not published. Q4_K_M and Q8_0 from bartowski; weight excludes the mmproj files. MIT license. GGUF Q4_K_M file size.",
+    "active_weight_gb": 3.22
+  },
+  {
+    "id": "ling-3.2-air-q8",
+    "name": "Ling 3.2 Air",
+    "params_b": 127.92,
+    "quantization": "Q8_0",
+    "weight_gb": 126.32,
+    "gguf_repo": "bartowski/Ling-3.2-air-GGUF",
+    "gguf_shards": 4,
+    "kv_per_1k_gb": 0.008,
+    "max_context_k": 256,
+    "layers": 42,
+    "mmlu_score": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "inclusionAI's natively multimodal hybrid-linear sparse MoE: 124B total per the card (params_b from safetensors includes the vision encoder and MTP layer), 5.5B active (512 routed experts, 8 per token, plus 1 shared). 42 layers in a 5:1 pattern: 35 Kimi Delta Attention linear layers with fixed-size state and 7 gated MLA layers (kv_lora_rank 512 plus 64 RoPE dims, one latent per token), so only the 7 MLA layers grow the KV cache: KV set by hand to 0.008 (the script counted all 42 layers). 256K context as shipped. Artificial Analysis Intelligence Index v5.0.1 23, AutomationBench-AA 61%, Terminal-Bench 4.0 27% (card). MMLU-Pro and SWE-bench Verified not published. Q4_K_M and Q8_0 from bartowski; weight excludes the mmproj files. MIT license. GGUF Q8_0 file size.",
+    "active_weight_gb": 5.43
+  },
+  {
+    "id": "mellum2.1-12b-a2.5b-instruct-q4",
+    "name": "Mellum2.1 12B A2.5B Instruct",
+    "params_b": 12.15,
+    "quantization": "Q4_K_M",
+    "weight_gb": 7.52,
+    "gguf_repo": "JetBrains/Mellum2.1-12B-A2.5B-Instruct-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.013,
+    "max_context_k": 128,
+    "layers": 28,
+    "mmlu_score": null,
+    "swe_bench_score": 40.4,
+    "features": [
+      "tool_use"
+    ],
+    "notes": "JetBrains' coding-focused sparse MoE, 12B total with 2.5B active (64 experts, 8 per token). The direct-answer sibling of Mellum2.1 Thinking, with the same architecture: RL-trained in real repositories, it answers without a chain of thought for fast agentic work. 28 layers: 7 full-attention (4 KV heads, head_dim 128) and 21 sliding-window (1,024 tokens), so only the full-attention layers grow the KV cache. 128K context. SWE-bench Verified 40.4, SWE-bench Pro 20.0 (JetBrains self-reported, Pi harness). MMLU-Pro not published (MMLU-Redux 82.8). Weight excludes the MTP head files. Official JetBrains GGUF. Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 1.55
+  },
+  {
+    "id": "mellum2.1-12b-a2.5b-instruct-q8",
+    "name": "Mellum2.1 12B A2.5B Instruct",
+    "params_b": 12.15,
+    "quantization": "Q8_0",
+    "weight_gb": 12.04,
+    "gguf_repo": "JetBrains/Mellum2.1-12B-A2.5B-Instruct-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.013,
+    "max_context_k": 128,
+    "layers": 28,
+    "mmlu_score": null,
+    "swe_bench_score": 40.4,
+    "features": [
+      "tool_use"
+    ],
+    "notes": "JetBrains' coding-focused sparse MoE, 12B total with 2.5B active (64 experts, 8 per token). The direct-answer sibling of Mellum2.1 Thinking, with the same architecture: RL-trained in real repositories, it answers without a chain of thought for fast agentic work. 28 layers: 7 full-attention (4 KV heads, head_dim 128) and 21 sliding-window (1,024 tokens), so only the full-attention layers grow the KV cache. 128K context. SWE-bench Verified 40.4, SWE-bench Pro 20.0 (JetBrains self-reported, Pi harness). MMLU-Pro not published (MMLU-Redux 82.8). Weight excludes the MTP head files. Official JetBrains GGUF. Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.48
   }
 ]
