@@ -53,7 +53,10 @@ export const budgets = {
   },
 
   perRoute: {
-    home: { jsGzip: 72 * KiB },
+    // Raised 72 -> 78 on 2026-11-29 (feat/answer-first on top of merge-trim): the top pick,
+    // folded inputs and run commands took the home JS 67.0 -> 72.9 KiB (home node 15.0 ->
+    // 18.4, calculations.js 3.8 -> 4.3). Next step if it grows: load run-command data lazily.
+    home: { jsGzip: 78 * KiB },
     'gpu/[slug]': { jsGzip: 60 * KiB, htmlGzip: 22 * KiB },
     stub: { jsGzip: 1 * KiB, cssGzip: 3 * KiB, htmlGzip: 4 * KiB, jsFiles: 0 },
     'model/[slug]': { jsGzip: 55 * KiB, htmlGzip: 12 * KiB },
@@ -61,7 +64,8 @@ export const budgets = {
     // is in the component), 5.1 -> 10.7 KiB HTML. /data/ alone had 49.0 / 53 KiB.
     primer: { jsGzip: 56 * KiB, htmlGzip: 12 * KiB },
     // Took in What's new (11 pages) as its release notes on 2026-11-29: 7.0 -> 12.1 KiB HTML
-    models: { jsGzip: 48 * KiB, htmlGzip: 14 * KiB },
+    // JS 48 -> 50 KiB on 2026-11-29: shares calculations.js, which gained topPick (46.8 -> 48.1)
+    models: { jsGzip: 50 * KiB, htmlGzip: 14 * KiB },
   },
 
   // Any image shown with <img> on a page (raw bytes; images don't gzip). The
