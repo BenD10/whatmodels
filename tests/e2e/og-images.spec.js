@@ -9,7 +9,6 @@ function pngSize(buf) {
 const PAGES = [
   { path: '/gpu/rtx-4060', image: '/og/gpu/rtx-4060.png', alt: /^RTX 4060 \(8 GB\): \d+ local AI models run well/ },
   { path: '/model/qwen3-5-27b', image: '/og/model/qwen3-5-27b.png', alt: /^Qwen3\.5 27B / },
-  { path: '/vram/16gb', image: '/og/vram/16gb.png', alt: /^Best local LLMs for 16 GB of VRAM: \d+ models run well/ },
   { path: '/', image: '/og/site.png', alt: /^What Models\?/ },
   { path: '/primer', image: '/og/site.png', alt: /^What Models\?/ },
   { path: '/data/', image: '/og/site.png', alt: /^What Models\?/ },

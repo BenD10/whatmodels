@@ -6,7 +6,7 @@
  */
 
 import { contextLabel } from './calculations.js';
-import { SITE_URL, gpuShortName, gpuVramLabel, tierSlug } from './pages.js';
+import { SITE_URL, gpuShortName, gpuVramLabel } from './pages.js';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -33,11 +33,6 @@ export function gpuOgPath(gpu) {
 /** Path of a model page's image: "/og/model/qwen3-5-27b.png". */
 export function modelOgPath(model) {
   return `/og/model/${model.slug}.png`;
-}
-
-/** Path of a VRAM tier page's image: 16 → "/og/vram/16gb.png". */
-export function tierOgPath(size) {
-  return `/og/vram/${tierSlug(size)}.png`;
 }
 
 /**
@@ -146,28 +141,6 @@ export function modelCard(model, { runners, runnersWell, cheapest, smallestRunne
     picksLabel: 'Quantizations',
     picks: [quants],
     alt,
-  };
-}
-
-/**
- * Card for a VRAM tier page.
- * @param {number} size  GB
- * @param {ReturnType<import('./vram-tiers.js').tierPageFacts>} facts
- * @returns {OgCard}
- */
-export function tierCard(size, { configs, runsWell, tight, topNames }) {
-  const stats = [{ value: String(runsWell), label: `${plural(runsWell, 'model runs', 'models run')} well`, tone: 'fits' }];
-  if (tight > 0) stats.push({ value: String(tight), label: 'more are a tight fit', tone: 'tight' });
-  stats.push({ value: String(configs.length), label: `${plural(configs.length, 'GPU', 'GPUs and chips')} with ${size} GB`, tone: 'accent' });
-  const picks = topNames.length > 0 ? ` Top picks: ${topNames.join(' and ')}.` : '';
-  return {
-    eyebrow: 'Best local LLMs by VRAM',
-    title: `${size} GB VRAM`,
-    subtitle: 'What fits, context and speed',
-    stats,
-    picksLabel: topNames.length > 0 ? 'Top picks' : null,
-    picks: topNames,
-    alt: `Best local LLMs for ${size} GB of VRAM: ${runsWell} ${plural(runsWell, 'model runs', 'models run')} well${tight > 0 ? `, ${tight} more are a tight fit` : ''}.${picks}`,
   };
 }
 

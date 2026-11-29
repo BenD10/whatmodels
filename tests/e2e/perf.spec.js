@@ -18,7 +18,6 @@ const PAGES = [
   { path: '/?gpu=rtx-4090&ctx=32', ready: '.overview', cls: 0.1 },
   { path: '/gpu/rtx-4090', ready: '.overview' },
   { path: '/model/qwen3-5-27b', ready: 'h1' },
-  { path: '/vram/16gb', ready: '.overview' },
   { path: '/data/', ready: 'h1' },
   { path: '/gpus', ready: 'h1' },
   { path: '/new/', ready: 'h1' },

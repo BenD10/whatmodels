@@ -45,7 +45,6 @@ export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED, release
     data('/', '1.0', 'weekly'),
     data('/gpus', '0.8', 'weekly'),
     data('/models', '0.8', 'weekly'),
-    ...VRAM_TIERS.map((size) => data(tierPath(size), '0.8', 'monthly')),
     fixed('/primer', '0.8', 'monthly'),
     data('/data/', '0.6', 'monthly'),
     ...(releases.length > 0 ? [{ path: NEW_PATH, priority: '0.6', changefreq: 'weekly', lastmod: releases[0].date }] : []),
@@ -71,8 +70,8 @@ export function releasePath(date) {
 }
 
 /**
- * VRAM sizes (GB) that get a landing page at /vram/<size>gb: the sizes people
- * search for ("best llm for 16gb vram"), each with GPUs in the database.
+ * VRAM sizes (GB) that had a landing page at /vram/<size>gb. The pages were
+ * folded into the tool; each URL is now a stub to /?vram=<size> (redirects.js).
  */
 export const VRAM_TIERS = [8, 12, 16, 24, 32, 48, 64, 96, 128];
 

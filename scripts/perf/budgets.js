@@ -35,7 +35,8 @@ export const budgets = {
   routes: {
     home: 'index.html',
     'gpu/[slug]': /^gpu\/[^/]+\.html$/,
-    'vram/[size]': /^vram\/[^/]+\.html$/,
+    // Moved pages: prerendered redirect stubs (Redirect.svelte), no client JS
+    stub: /^vram\/[^/]+\.html$/,
     'model/[slug]': /^model\/[^/]+\.html$/,
     data: 'data/index.html',
     models: 'models.html',
@@ -57,7 +58,7 @@ export const budgets = {
   perRoute: {
     home: { jsGzip: 72 * KiB },
     'gpu/[slug]': { jsGzip: 60 * KiB, htmlGzip: 22 * KiB },
-    'vram/[size]': { jsGzip: 60 * KiB, htmlGzip: 23 * KiB },
+    stub: { jsGzip: 1 * KiB, cssGzip: 3 * KiB, htmlGzip: 4 * KiB, jsFiles: 0 },
     'model/[slug]': { jsGzip: 55 * KiB, htmlGzip: 12 * KiB },
     data: { jsGzip: 53 * KiB },
     models: { jsGzip: 48 * KiB },

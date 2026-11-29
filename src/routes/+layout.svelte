@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { resetPageView } from '$lib/analytics.js';
-  import { DATA_UPDATED, FEED_PATH, NEW_PATH, SITE_URL, VRAM_TIERS, monthYearLabel, tierPath } from '$lib/pages.js';
+  import { DATA_UPDATED, FEED_PATH, NEW_PATH, SITE_URL, monthYearLabel } from '$lib/pages.js';
   import { watchAnalyticsConsent } from '$lib/consent.js';
   import '../app.css';
 
@@ -58,10 +58,6 @@
   </div>
 
   <footer>
-    <p class="tiers">
-      Best models by VRAM:
-      {#each VRAM_TIERS as t, i}{#if i > 0}{' '}·{' '}{/if}<a href="{base}{tierPath(t)}">{t} GB</a>{/each}
-    </p>
     <p>
       Data last updated {monthYearLabel(DATA_UPDATED)}.
       <a href="{base}{NEW_PATH}">What's new</a> ·
@@ -173,10 +169,6 @@
     text-align: center;
     color: var(--text-muted);
     font-size: 0.8rem;
-  }
-
-  footer .tiers {
-    margin-bottom: 0.5rem;
   }
 
   footer a {

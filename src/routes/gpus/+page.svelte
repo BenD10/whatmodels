@@ -1,6 +1,6 @@
 <script>
   import { base } from '$app/paths';
-  import { SITE_NAME, SITE_URL, VRAM_TIERS, gpuShortName, gpuVramLabel, jsonLdScript, tierPath } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, jsonLdScript } from '$lib/pages.js';
   import { gpusIndexDescription, gpusIndexHeading, withSiteName } from '$lib/titles.js';
   import OgImage from '$lib/components/OgImage.svelte';
 
@@ -52,13 +52,6 @@
 <div class="page">
   <h1>{title}</h1>
   <p class="intro">What AI models can your GPU run? Pick it to see every local LLM that runs well or is a tight fit, with max context and tokens/sec. For a custom setup, use the <a href="{base}/">full tool</a>.</p>
-
-  <nav class="tiers" aria-label="Browse by VRAM">
-    <span class="tiers-label">Browse by VRAM</span>
-    {#each VRAM_TIERS as t}
-      <a href="{base}{tierPath(t)}">{t} GB</a>
-    {/each}
-  </nav>
 
   {#each byManufacturer as [manufacturer, list]}
     <section>
@@ -115,31 +108,9 @@
     text-decoration: underline;
   }
 
-  .tiers {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-  }
-
-  .tiers-label {
-    color: var(--text-muted);
-    font-weight: 500;
-    margin-right: 0.25rem;
-  }
-
-  .tiers a {
-    padding: 0.3rem 0.7rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    transition: border-color 0.15s;
-  }
-
-  .tiers a:hover {
-    border-color: var(--accent);
-    text-decoration: none;
+  /* In body text: underline so it isn't told apart by colour alone */
+  .intro a {
+    text-decoration: underline;
   }
 
   ul {
