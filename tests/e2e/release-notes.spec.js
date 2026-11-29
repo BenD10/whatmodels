@@ -116,7 +116,7 @@ test('every feed item link lands on its release notes', async ({ page, request }
 
 test('the footer links to the release notes', async ({ page }) => {
   await page.goto('/');
-  await page.locator('footer').getByRole('link', { name: "What's new" }).click();
+  await page.locator('footer').getByRole('link', { name: 'release notes' }).click();
   await expect(page).toHaveURL(/\/models#release-notes$/);
   await expect(page.locator('#release-notes')).toBeInViewport();
 });

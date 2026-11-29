@@ -49,3 +49,10 @@ test('the primer documents the dataset in #data and links both files', async ({ 
   expect(await documented(0)).toEqual(Object.keys(models[0]));
   expect(await documented(1)).toEqual(Object.keys(gpus[0]));
 });
+
+test('the footer links the dataset docs', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('footer').getByRole('link', { name: 'Dataset' }).click();
+  await expect(page).toHaveURL(/\/primer#data$/);
+  await expect(page.locator('#data')).toBeInViewport();
+});
