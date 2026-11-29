@@ -122,21 +122,53 @@ export function quotedContextK(model) {
   return Math.min(TIGHT_FIT_CONTEXT_K, model.max_context_k);
 }
 
+/** Longest meta description before search results truncate it. */
+export const MAX_DESCRIPTION_CHARS = 155;
+
 /**
- * Meta description for a model page.
- * @param {object} model  A modelPages() entry (variants smallest first)
- * @param {{ gpuCount: number, runnerCount: number }} counts
- *   GPUs in the database, and how many of them can load the model at all
+ * The first candidate that fits in `max` characters, else the last (shortest) one.
+ * @param {string[]} candidates  Longest wording first
+ * @param {number} [max]
  * @returns {string}
  */
-export function modelDescription(model, { gpuCount, runnerCount }) {
-  const smallest = model.variants[0];
-  const ctxK = quotedContextK(model);
-  const need = `${model.name} needs ${calcVramForContext(smallest, ctxK).toFixed(1)} GB of VRAM at ${smallest.quantization} with ${contextLabel(ctxK)} context.`;
-  if (runnerCount === 0) {
-    return `${need} No single GPU in our database has that much memory. See VRAM per quantization and how to run it across multiple GPUs.`;
+export function firstThatFits(candidates, max = MAX_DESCRIPTION_CHARS) {
+  return candidates.find((c) => c.length <= max) ?? candidates.at(-1);
+}
+
+/** A file size for a snippet: one decimal under 100 GB, whole GB above ("900 GB", not "900.0 GB"). */
+export function sizeLabel(gb) {
+  return gb >= 100 ? gb.toFixed(0) : gb.toFixed(1);
+}
+
+/**
+ * Meta description for a model page, with the numbers people search for
+ * ("<model> size", "<model> vram requirements", "minimum requirements"): the
+ * file size of each quantization, the smallest GPU memory that runs it well
+ * (or loads it at all), and its max context. Drops the call to action, then
+ * extra quantizations, then the context, until it fits MAX_DESCRIPTION_CHARS.
+ * @param {object} model  A modelPages() entry (variants smallest first)
+ * @param {ReturnType<typeof modelPageFacts>} facts
+ * @param {{ gpuCount: number }} counts  GPUs in the database
+ * @returns {string}
+ */
+export function modelDescription(model, { runners, runnersWell, cheapest, smallestRunner }, { gpuCount }) {
+  const sizes = (variants) => `${model.name} size: ${variants.map((v) => `${sizeLabel(v.weight_gb)} GB at ${v.quantization}`).join(', ')}.`;
+  let fit;
+  let cta = ' See tokens/sec on each GPU.';
+  if (cheapest) {
+    fit = ` Runs well from ${cheapest.config.vram} GB of VRAM (${runnersWell.length} of ${gpuCount} GPUs).`;
+  } else if (smallestRunner) {
+    fit = ` Runs from ${smallestRunner.config.vram} GB of VRAM as a tight fit (${runners.length} of ${gpuCount} GPUs).`;
+  } else {
+    const smallest = model.variants[0];
+    fit = ` Needs ${calcVramForContext(smallest, quotedContextK(model)).toFixed(1)} GB of VRAM, more than any single GPU.`;
+    cta = ' See multi-GPU and offload options.';
   }
-  return `${need} See VRAM per quantization and which of ${gpuCount} GPUs can run it, with context and tokens/sec estimates.`;
+  const ctx = ` Up to ${contextLabel(model.max_context_k)} context.`;
+  const all = sizes(model.variants);
+  const two = sizes(model.variants.slice(0, 2));
+  const one = sizes(model.variants.slice(0, 1));
+  return firstThatFits([all + fit + ctx + cta, all + fit + ctx, two + fit + ctx, two + fit, one + fit]);
 }
 
 /**
@@ -181,15 +213,26 @@ export function gpuPageFacts(gpu, models) {
 }
 
 /**
- * Meta description for a GPU page.
+ * Meta description for a GPU page: "<GPU> (<memory>): <N> local LLMs run
+ * well, <M> more are a tight fit. Best: <top 2>." Same facts and wording as
+ * the preview image's alt text (gpuCard in og.js). Drops the call to action,
+ * then the tight-fit count, then the second pick, to fit MAX_DESCRIPTION_CHARS.
  * @param {object} gpu
  * @param {ReturnType<typeof gpuPageFacts>} facts
  * @returns {string}
  */
-export function gpuDescription(gpu, { config, multiConfig, runsWell, topNames }) {
-  const memory = multiConfig ? `${config.vram} GB` : `${config.vram} GB of VRAM`;
-  const examples = topNames.length > 0 ? `, including ${topNames.join(' and ')}` : '';
-  return `${runsWell} local LLMs run well on the ${gpu.name} with ${memory}${examples}. See max context and estimated tokens/sec for every model.`;
+export function gpuDescription(gpu, { config, multiConfig, runsWell, tight, topNames }) {
+  const lead = `${gpuShortName(gpu)} (${gpuVramLabel(gpu)}): ${runsWell} local ${runsWell === 1 ? 'LLM runs' : 'LLMs run'} well${multiConfig ? ` with ${config.vram} GB` : ''}`;
+  const tightNote = tight > 0 ? `, ${tight} more ${tight === 1 ? 'is a' : 'are a'} tight fit` : '';
+  const best = (names) => (names.length > 0 ? ` Best: ${names.join(' and ')}.` : '');
+  const cta = ' Max context and tokens/sec for each, free.';
+  return firstThatFits([
+    `${lead}${tightNote}.${best(topNames)}${cta}`,
+    `${lead}${tightNote}.${best(topNames)}`,
+    `${lead}.${best(topNames)}`,
+    `${lead}.${best(topNames.slice(0, 1))}`,
+    `${lead}.`,
+  ]);
 }
 
 /**

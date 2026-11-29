@@ -53,7 +53,7 @@
   // Searchers' wording: "<model> VRAM requirements", "which GPUs can run it"
   let title = $derived(modelPageHeading(model.name));
   let docTitle = $derived(modelPageTitle(model.name));
-  let description = $derived(modelDescription(model, { gpuCount, runnerCount: runners.length }));
+  let description = $derived(modelDescription(model, facts, { gpuCount }));
   // Smallest memory that can load it at all (for models every GPU lists as a tight fit)
   let smallestRunner = $derived(facts.smallestRunner);
   let ogAlt = $derived(

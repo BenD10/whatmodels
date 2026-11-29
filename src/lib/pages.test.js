@@ -15,6 +15,9 @@ import {
   largestGpuMemory,
   quotedContextK,
   modelDescription,
+  sizeLabel,
+  MAX_DESCRIPTION_CHARS,
+  firstThatFits,
   VRAM_TIERS,
   tierSlug,
   tierPath,
@@ -183,6 +186,14 @@ describe('largestGpuMemory', () => {
   });
 });
 
+describe('firstThatFits', () => {
+  it('picks the first candidate within the limit, else the last', () => {
+    expect(firstThatFits(['aaaa', 'aaa', 'a'], 3)).toBe('aaa');
+    expect(firstThatFits(['aaaa', 'aaa'], 2)).toBe('aaa');
+    expect(MAX_DESCRIPTION_CHARS).toBe(155);
+  });
+});
+
 describe('model page description', () => {
   const model = (max_context_k) => ({
     name: 'Test 9B',
@@ -195,25 +206,69 @@ describe('model page description', () => {
     expect(quotedContextK({ max_context_k: 8 })).toBe(8);
   });
 
-  it('states the VRAM at the quoted context', () => {
-    // 5 GB weights + 16K × 0.1 GB = 6.6 GB
-    expect(modelDescription(model(128), { gpuCount: 132, runnerCount: 40 })).toBe(
-      'Test 9B needs 6.6 GB of VRAM at Q4_K_M with 16K context. See VRAM per quantization and which of 132 GPUs can run it, with context and tokens/sec estimates.'
+  // modelPageFacts() shapes: the GPUs that run it well / load it, and the smallest of each
+  const runner = (vram) => ({ config: { vram } });
+  const well = { runners: [runner(8), runner(16), runner(24)], runnersWell: [runner(8), runner(16)], cheapest: runner(8), smallestRunner: runner(8) };
+  const tightOnly = { runners: [runner(8), runner(16)], runnersWell: [], cheapest: null, smallestRunner: runner(8) };
+  const none = { runners: [], runnersWell: [], cheapest: null, smallestRunner: null };
+  const twoQuants = (name = 'Test 9B') => ({
+    name,
+    max_context_k: 128,
+    variants: [
+      { quantization: 'Q4_K_M', weight_gb: 5, kv_per_1k_gb: 0.1, max_context_k: 128 },
+      { quantization: 'Q8_0', weight_gb: 9.46, kv_per_1k_gb: 0.1, max_context_k: 128 },
+    ],
+  });
+
+  it('gives the file size per quantization, the smallest GPU memory that runs it well and the max context', () => {
+    expect(modelDescription(twoQuants(), well, { gpuCount: 132 })).toBe(
+      'Test 9B size: 5.0 GB at Q4_K_M, 9.5 GB at Q8_0. Runs well from 8 GB of VRAM (2 of 132 GPUs). Up to 128K context. See tokens/sec on each GPU.'
     );
-    // 8K trained context: 5 + 8 × 0.1 = 5.8 GB, and it must not claim 16K
-    const short = modelDescription(model(8), { gpuCount: 132, runnerCount: 120 });
-    expect(short).toContain('5.8 GB of VRAM at Q4_K_M with 8K context.');
-    expect(short).not.toContain('16K');
   });
 
-  it('does not promise GPUs when none can run it', () => {
-    const none = modelDescription(model(128), { gpuCount: 132, runnerCount: 0 });
-    expect(none).toContain('No single GPU in our database has that much memory');
-    expect(none).not.toContain('which of 132 GPUs');
+  it('says "tight fit" when GPUs can only load it', () => {
+    expect(modelDescription(model(8), tightOnly, { gpuCount: 132 })).toBe(
+      'Test 9B size: 5.0 GB at Q4_K_M. Runs from 8 GB of VRAM as a tight fit (2 of 132 GPUs). Up to 8K context. See tokens/sec on each GPU.'
+    );
   });
 
-  it('is unique for every real model page', () => {
-    const descs = modelPages(modelsData).map((m) => modelDescription(m, { gpuCount: gpusData.length, runnerCount: 1 }));
+  it('does not promise GPUs when none can run it, and states the VRAM at the quoted context', () => {
+    // 5 GB weights + 16K × 0.1 GB = 6.6 GB
+    const d = modelDescription(model(128), none, { gpuCount: 132 });
+    expect(d).toBe('Test 9B size: 5.0 GB at Q4_K_M. Needs 6.6 GB of VRAM, more than any single GPU. Up to 128K context. See multi-GPU and offload options.');
+    expect(d).not.toContain('of 132 GPUs');
+  });
+
+  it('rounds sizes of 100 GB and more to whole GB', () => {
+    expect(sizeLabel(99.94)).toBe('99.9');
+    expect(sizeLabel(1670.04)).toBe('1670');
+  });
+
+  it('drops the call to action, then extra quantizations, then the context, for long names', () => {
+    const three = twoQuants('Nemotron 3.5 Super VL 120B A12B');
+    three.variants.push({ quantization: 'fp16', weight_gb: 223.4, kv_per_1k_gb: 0.1, max_context_k: 128 });
+    // 152 chars once the call to action goes
+    expect(modelDescription(three, well, { gpuCount: 132 })).toBe(
+      'Nemotron 3.5 Super VL 120B A12B size: 5.0 GB at Q4_K_M, 9.5 GB at Q8_0, 223 GB at fp16. Runs well from 8 GB of VRAM (2 of 132 GPUs). Up to 128K context.'
+    );
+    // A million-GPU database (+4 chars) pushes it over: keep the first two quantizations
+    expect(modelDescription(three, well, { gpuCount: 1000000 })).toBe(
+      'Nemotron 3.5 Super VL 120B A12B size: 5.0 GB at Q4_K_M, 9.5 GB at Q8_0. Runs well from 8 GB of VRAM (2 of 1000000 GPUs). Up to 128K context.'
+    );
+    const huge = modelDescription(twoQuants('X'.repeat(60)), well, { gpuCount: 132 });
+    expect(huge.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    expect(huge).toContain('Runs well from 8 GB of VRAM');
+  });
+
+  it('is unique, within the limit and states the size and fit for every real model page', () => {
+    const descs = modelPages(modelsData).map((m) => {
+      const facts = modelPageFacts(m, gpusData);
+      const d = modelDescription(m, facts, { gpuCount: gpusData.length });
+      expect(d.length, d).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+      expect(d).toContain(`${m.name} size: ${sizeLabel(m.variants[0].weight_gb)} GB at ${m.variants[0].quantization}`);
+      if (facts.cheapest) expect(d).toContain(`Runs well from ${facts.cheapest.config.vram} GB of VRAM`);
+      return d;
+    });
     expect(new Set(descs).size).toBe(descs.length);
   });
 });
@@ -246,14 +301,34 @@ describe('gpuPageFacts / gpuDescription', () => {
     expect(facts.topNames).toEqual(topModelsByScore(r.fits, 'mmlu_score', 2).map((m) => m.name));
   });
 
-  it('writes the description the GPU page has always had', () => {
+  it('writes "<GPU> (<memory>): <N> run well, <M> tight. Best: <top 2>."', () => {
     const facts = { config: { vram: 16 }, multiConfig: false, runsWell: 44, tight: 8, topNames: ['A', 'B'] };
-    expect(gpuDescription({ name: 'GeForce RTX 5070 Ti' }, facts)).toBe(
-      '44 local LLMs run well on the GeForce RTX 5070 Ti with 16 GB of VRAM, including A and B. See max context and estimated tokens/sec for every model.'
+    expect(gpuDescription({ name: 'GeForce RTX 5070 Ti', vram_gb: 16 }, facts)).toBe(
+      'RTX 5070 Ti (16 GB): 44 local LLMs run well, 8 more are a tight fit. Best: A and B. Max context and tokens/sec for each, free.'
     );
-    expect(gpuDescription({ name: 'M3 Max' }, { ...facts, config: { vram: 128 }, multiConfig: true, topNames: [] })).toBe(
-      '44 local LLMs run well on the M3 Max with 128 GB. See max context and estimated tokens/sec for every model.'
+    const m3Max = { name: 'M3 Max', vram_options: [{ vram_gb: 36 }, { vram_gb: 128 }] };
+    expect(gpuDescription(m3Max, { ...facts, config: { vram: 128 }, multiConfig: true, tight: 1, topNames: [] })).toBe(
+      'M3 Max (36–128 GB): 44 local LLMs run well with 128 GB, 1 more is a tight fit. Max context and tokens/sec for each, free.'
     );
+    expect(gpuDescription({ name: 'Tiny', vram_gb: 2 }, { ...facts, runsWell: 1, tight: 0, topNames: ['A'] })).toBe(
+      'Tiny (2 GB): 1 local LLM runs well. Best: A. Max context and tokens/sec for each, free.'
+    );
+  });
+
+  it('drops the call to action, then the tight count, then the second pick, for long names', () => {
+    const facts = { config: { vram: 96 }, multiConfig: false, runsWell: 82, tight: 2, topNames: ['Qwen3 Next 80B-A3B', 'Nemotron 3.5 Super VL 120B A12B'] };
+    const d = gpuDescription({ name: 'RTX PRO 6000 Blackwell Max-Q Workstation Edition', vram_gb: 96 }, facts);
+    expect(d.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    expect(d).toContain('82 local LLMs run well');
+    expect(d).toContain('Best: Qwen3 Next 80B-A3B');
+  });
+
+  it('fits the limit for every real GPU', () => {
+    for (const gpu of gpusData) {
+      const d = gpuDescription(gpu, gpuPageFacts(gpu, modelsData));
+      expect(d.length, d).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+      expect(d.startsWith(`${gpuShortName(gpu)} (${gpuVramLabel(gpu)}): `)).toBe(true);
+    }
   });
 });
 

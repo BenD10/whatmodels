@@ -1,14 +1,15 @@
 <script>
   import { base } from '$app/paths';
   import { SITE_NAME, SITE_URL, VRAM_TIERS, gpuShortName, gpuVramLabel, jsonLdScript, tierPath } from '$lib/pages.js';
+  import { gpusIndexDescription, gpusIndexHeading, withSiteName } from '$lib/titles.js';
   import OgImage from '$lib/components/OgImage.svelte';
 
   // From +page.server.js: the fields of gpus.json the list shows
   let { data } = $props();
   let gpus = $derived(data.gpus);
 
-  const title = 'Which AI models can your GPU run? Every GPU, compared';
-  let description = $derived(`Pick your graphics card or Apple Silicon chip to see which local LLMs fit in its memory, with context length and tokens/sec estimates. ${gpus.length} GPUs covered.`);
+  let title = $derived(gpusIndexHeading(gpus.length));
+  let description = $derived(gpusIndexDescription(gpus.length));
 
   // Manufacturers in gpus.json order, GPUs within each by memory descending
   let byManufacturer = $derived.by(() => {
@@ -33,7 +34,7 @@
 </script>
 
 <svelte:head>
-  <title>{title}</title>
+  <title>{withSiteName(title)}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href="{SITE_URL}/gpus" />
   <meta property="og:type" content="website" />
@@ -49,8 +50,8 @@
 <OgImage />
 
 <div class="page">
-  <h1>Browse by GPU</h1>
-  <p class="intro">Pick a GPU to see every model it can run. For a custom setup, use the <a href="{base}/">full tool</a>.</p>
+  <h1>{title}</h1>
+  <p class="intro">What AI models can your GPU run? Pick it to see every local LLM that runs well or is a tight fit, with max context and tokens/sec. For a custom setup, use the <a href="{base}/">full tool</a>.</p>
 
   <nav class="tiers" aria-label="Browse by VRAM">
     <span class="tiers-label">Browse by VRAM</span>

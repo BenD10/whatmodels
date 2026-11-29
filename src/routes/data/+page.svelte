@@ -2,11 +2,12 @@
   import { base } from '$app/paths';
   import OgImage from '$lib/components/OgImage.svelte';
   import { DATA_UPDATED, SITE_NAME, SITE_URL, breadcrumbLd, jsonLdScript } from '$lib/pages.js';
+  import { withSiteName } from '$lib/titles.js';
   import { DATASET_DOCS_PATH, DATASET_PATHS, SCHEMA_VERSION, datasetLd } from '$lib/dataset.js';
 
   const path = DATASET_DOCS_PATH;
   const title = 'LLM VRAM and KV cache dataset (JSON, MIT)';
-  const docTitle = `${title} — ${SITE_NAME}`;
+  const docTitle = withSiteName(title);
   // From +page.server.js: row counts only, not the dataset
   let { data } = $props();
   let { modelRows, modelCount, gpuCount } = $derived(data);

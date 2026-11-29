@@ -33,8 +33,8 @@ test('GPU page JSON-LD lists the models that run well, linking to model pages', 
 
 test('model page lists quantizations and GPUs that run it', async ({ page }) => {
   await page.goto('/model/qwen3-5-27b');
-  await expect(page.locator('h1')).toHaveText('Qwen3.5 27B VRAM requirements: which GPUs can run it locally?');
-  await expect(page).toHaveTitle('Qwen3.5 27B VRAM requirements: which GPUs can run it locally? | What Models?');
+  await expect(page.locator('h1')).toHaveText('Qwen3.5 27B GPU and VRAM requirements: size and which GPUs run it');
+  await expect(page).toHaveTitle('Qwen3.5 27B GPU and VRAM requirements: size and which GPUs run it | What Models?');
   await expect(page.locator('table tbody tr')).not.toHaveCount(0);
   const gpuLink = page.locator('.gpu-list a.gpu-name').first();
   await expect(gpuLink).toHaveAttribute('href', /\/gpu\//);
