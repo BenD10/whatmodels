@@ -21,8 +21,9 @@ Usage:
     # See what is still missing
     python3 scripts/models/update_model_stats.py --report
 
-mmlu_score follows the MMLU-Pro convention used by the recent entries in this
-file. swe_bench_score is SWE-bench Verified — do not mix in SWE-bench Pro or
+mmlu_score takes MMLU-Pro only, as the recent entries do; setting it also sets
+mmlu_kind to "pro" (or null with the score). Older rows keep "original" (plain
+MMLU) or "unknown" until they are re-scored. swe_bench_score is SWE-bench Verified — do not mix in SWE-bench Pro or
 DeepSWE numbers, which are different benchmarks on different scales.
 """
 
@@ -30,7 +31,7 @@ import argparse
 import json
 import sys
 
-from model_script_utils import load_models, save_models
+from model_script_utils import load_models, mmlu_kind_for, save_models
 
 
 def parse_set(value: str) -> tuple[str, dict]:
@@ -62,6 +63,26 @@ def parse_set(value: str) -> tuple[str, dict]:
             raise argparse.ArgumentTypeError(f"Score {score} out of range 0-100 in '{value}'.")
         scores[field] = score
     return name.strip(), scores
+
+
+def apply_scores(models: list[dict], updates: dict[str, dict]) -> list[str]:
+    """Apply {name: {field: value}} to every variant of each named model, in place.
+
+    Setting mmlu_score also sets mmlu_kind: this script takes MMLU-Pro only.
+    Returns one line per changed field.
+    """
+    changes = []
+    for model in models:
+        scores = updates.get(model["name"])
+        if not scores:
+            continue
+        if "mmlu_score" in scores:
+            scores = {**scores, "mmlu_kind": mmlu_kind_for(scores["mmlu_score"])}
+        for field, value in scores.items():
+            if model.get(field) != value:
+                changes.append(f"  {model['id']:32s} {field}: {model.get(field)} -> {value}")
+                model[field] = value
+    return changes
 
 
 def report(models: list[dict]) -> None:
@@ -145,16 +166,10 @@ def main() -> None:
             print(f"  - {name}")
         sys.exit(1)
 
-    changed = 0
-    for model in models:
-        scores = updates.get(model["name"])
-        if not scores:
-            continue
-        for field, value in scores.items():
-            if model.get(field) != value:
-                print(f"  {model['id']:32s} {field}: {model.get(field)} -> {value}")
-                model[field] = value
-                changed += 1
+    changes = apply_scores(models, updates)
+    for line in changes:
+        print(line)
+    changed = len(changes)
 
     if not changed:
         print("No changes needed; scores already match.")

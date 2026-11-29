@@ -89,7 +89,10 @@ python3 scripts/models/backfill_gguf_repo.py --fix-weights               # write
 ```
 
 `mmlu_score` and `swe_bench_score` are **never** auto-populated — pass `--mmlu` /
-`--swe-bench` with values from benchmark leaderboards, or leave them null.
+`--swe-bench` with values from benchmark leaderboards, or leave them null. `--mmlu` takes
+MMLU-Pro only, and the scripts write `mmlu_kind: "pro"` alongside it (`null` with no
+score). Older rows carry `"original"` (plain MMLU, 10–20 points higher) or `"unknown"`
+(no traceable source); re-scoring one with `update_model_stats.py` makes it `"pro"`.
 
 ## Gotchas that produce bad data
 
@@ -131,7 +134,7 @@ quantization imply — that almost always means a missing shard or an auxiliary 
 - Shared logic (HF fetching, KV derivation, validation) lives in `model_script_utils.py`
   in this folder.
 - Validation mirrors `src/lib/data/data.test.js`, including the cross-variant rules
-  (variants of one model must agree on `params_b`, `max_context_k`, `mmlu_score`, `swe_bench_score`,
+  (variants of one model must agree on `params_b`, `max_context_k`, `mmlu_score`, `mmlu_kind`, `swe_bench_score`,
   `kv_per_1k_gb` and `features`, and a lighter quant must weigh less).
 - Only the stdlib is required; `list_recent_models.py` still uses `requests`.
 - `list_recent_models.py` sorts all of Hugging Face by `lastModified`, so its output

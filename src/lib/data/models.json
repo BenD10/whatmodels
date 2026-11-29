@@ -11,6 +11,7 @@
     "max_context_k": 128,
     "layers": 16,
     "mmlu_score": 49.3,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -29,6 +30,7 @@
     "max_context_k": 128,
     "layers": 16,
     "mmlu_score": 49.3,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -47,6 +49,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 63.4,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -65,6 +68,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 63.4,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -83,6 +87,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 63.4,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -101,6 +106,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 69.4,
+    "mmlu_kind": "original",
     "swe_bench_score": 6.2,
     "features": [
       "tool_use"
@@ -119,6 +125,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 69.4,
+    "mmlu_kind": "original",
     "swe_bench_score": 6.2,
     "features": [
       "tool_use"
@@ -137,6 +144,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 69.4,
+    "mmlu_kind": "original",
     "swe_bench_score": 6.2,
     "features": [
       "tool_use"
@@ -155,6 +163,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 73.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -174,6 +183,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 73.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -193,6 +203,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 24.8,
     "features": [
       "tool_use"
@@ -211,6 +222,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 24.8,
     "features": [
       "tool_use"
@@ -229,6 +241,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 79.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -249,6 +262,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 79.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -269,6 +283,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 85.5,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -289,6 +304,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 85.5,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -309,6 +325,7 @@
     "max_context_k": 32,
     "layers": 36,
     "mmlu_score": 65.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -327,6 +344,7 @@
     "max_context_k": 32,
     "layers": 36,
     "mmlu_score": 65.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -345,6 +363,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 74.2,
+    "mmlu_kind": "original",
     "swe_bench_score": 11.6,
     "features": [
       "tool_use"
@@ -363,6 +382,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 74.2,
+    "mmlu_kind": "original",
     "swe_bench_score": 11.6,
     "features": [
       "tool_use"
@@ -381,6 +401,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 79.9,
+    "mmlu_kind": "original",
     "swe_bench_score": 17.8,
     "features": [
       "tool_use"
@@ -399,6 +420,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 79.9,
+    "mmlu_kind": "original",
     "swe_bench_score": 17.8,
     "features": [
       "tool_use"
@@ -417,6 +439,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 83.3,
+    "mmlu_kind": "original",
     "swe_bench_score": 24.2,
     "features": [
       "tool_use"
@@ -435,6 +458,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 83.3,
+    "mmlu_kind": "original",
     "swe_bench_score": 24.2,
     "features": [
       "tool_use"
@@ -453,6 +477,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.1,
+    "mmlu_kind": "original",
     "swe_bench_score": 28.4,
     "features": [
       "tool_use"
@@ -471,6 +496,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.1,
+    "mmlu_kind": "original",
     "swe_bench_score": 28.4,
     "features": [
       "tool_use"
@@ -489,6 +515,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 65.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision"
@@ -507,6 +534,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 65.6,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision"
@@ -525,6 +553,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 74.2,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -544,6 +573,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 74.2,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -563,6 +593,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.1,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -582,6 +613,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 86.1,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -601,6 +633,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 79.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -620,6 +653,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 79.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -639,6 +673,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 85.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -658,6 +693,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 85.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -677,6 +713,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 81.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -696,6 +733,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 81.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -715,6 +753,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 90.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -734,6 +773,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 90.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -753,6 +793,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 58.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 12.2,
     "features": [
       "reasoning"
@@ -771,6 +812,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 58.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 12.2,
     "features": [
       "reasoning"
@@ -789,6 +831,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 72.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 20.4,
     "features": [
       "reasoning"
@@ -807,6 +850,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 72.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 20.4,
     "features": [
       "reasoning"
@@ -825,6 +869,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 80.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 30.6,
     "features": [
       "reasoning"
@@ -843,6 +888,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 80.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 30.6,
     "features": [
       "reasoning"
@@ -861,6 +907,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 84.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 27.2,
     "features": [
       "reasoning"
@@ -879,6 +926,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 84.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 27.2,
     "features": [
       "reasoning"
@@ -897,6 +945,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 83.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -916,6 +965,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 83.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -935,6 +985,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 70.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "32 layers, 8 KV heads, head_dim 128. 200K vocabulary. GGUF Q8_0 file size."
@@ -951,6 +1002,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 70.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "32 layers, 8 KV heads, head_dim 128. 200K vocabulary. GGUF Q4_K_M file size."
@@ -967,6 +1019,7 @@
     "max_context_k": 16,
     "layers": 40,
     "mmlu_score": 84.8,
+    "mmlu_kind": "original",
     "swe_bench_score": 18.6,
     "features": [],
     "notes": "40 layers, 10 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -983,6 +1036,7 @@
     "max_context_k": 16,
     "layers": 40,
     "mmlu_score": 84.8,
+    "mmlu_kind": "original",
     "swe_bench_score": 18.6,
     "features": [],
     "notes": "40 layers, 10 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -999,6 +1053,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 68.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -1017,6 +1072,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 68.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -1035,6 +1091,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 81.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 20.8,
     "features": [
       "vision",
@@ -1054,6 +1111,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 81.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 20.8,
     "features": [
       "vision",
@@ -1073,6 +1131,7 @@
     "max_context_k": 8,
     "layers": 42,
     "mmlu_score": 71.3,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "42 layers, 8 KV heads, head_dim 256. GGUF Q8_0 file size."
@@ -1089,6 +1148,7 @@
     "max_context_k": 8,
     "layers": 42,
     "mmlu_score": 71.3,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "42 layers, 8 KV heads, head_dim 256. GGUF Q4_K_M file size."
@@ -1105,6 +1165,7 @@
     "max_context_k": 8,
     "layers": 46,
     "mmlu_score": 75.2,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "46 layers, 16 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -1121,6 +1182,7 @@
     "max_context_k": 8,
     "layers": 46,
     "mmlu_score": 75.2,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "46 layers, 16 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -1137,6 +1199,7 @@
     "max_context_k": 128,
     "layers": 34,
     "mmlu_score": 63.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision"
@@ -1155,6 +1218,7 @@
     "max_context_k": 128,
     "layers": 34,
     "mmlu_score": 63.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "vision"
@@ -1173,6 +1237,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 74.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 12.8,
     "features": [
       "vision"
@@ -1191,6 +1256,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 74.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 12.8,
     "features": [
       "vision"
@@ -1209,6 +1275,7 @@
     "max_context_k": 128,
     "layers": 62,
     "mmlu_score": 78.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 17.4,
     "features": [
       "vision"
@@ -1227,6 +1294,7 @@
     "max_context_k": 128,
     "layers": 62,
     "mmlu_score": 78.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 17.4,
     "features": [
       "vision"
@@ -1245,6 +1313,7 @@
     "max_context_k": 128,
     "layers": 47,
     "mmlu_score": 82.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 59.2,
     "features": [
       "reasoning",
@@ -1265,6 +1334,7 @@
     "max_context_k": 128,
     "layers": 47,
     "mmlu_score": 82.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 59.2,
     "features": [
       "reasoning",
@@ -1285,6 +1355,7 @@
     "max_context_k": 128,
     "layers": 62,
     "mmlu_score": 76.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -1304,6 +1375,7 @@
     "max_context_k": 128,
     "layers": 62,
     "mmlu_score": 76.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -1323,6 +1395,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 68.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 14.8,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 7B. 28 layers, 4 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -1339,6 +1412,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": 68.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 14.8,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 7B. 28 layers, 4 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -1355,6 +1429,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 74.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 22.6,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 14B. 48 layers, 8 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -1371,6 +1446,7 @@
     "max_context_k": 128,
     "layers": 48,
     "mmlu_score": 74.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 22.6,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 14B. 48 layers, 8 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -1387,6 +1463,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 79.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 33.4,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 32B. 64 layers, 8 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -1403,6 +1480,7 @@
     "max_context_k": 128,
     "layers": 64,
     "mmlu_score": 79.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 33.4,
     "features": [],
     "notes": "Code model. Based on Qwen 2.5 32B. 64 layers, 8 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -1419,6 +1497,7 @@
     "max_context_k": 32,
     "layers": 56,
     "mmlu_score": 62.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. Mistral architecture. 56 layers, 8 KV heads, head_dim 128. GGUF Q8_0 file size."
@@ -1435,6 +1514,7 @@
     "max_context_k": 32,
     "layers": 56,
     "mmlu_score": 62.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. Mistral architecture. 56 layers, 8 KV heads, head_dim 128. GGUF Q4_K_M file size."
@@ -1451,6 +1531,7 @@
     "max_context_k": 16,
     "layers": 40,
     "mmlu_score": 51.4,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. BigCode. 40 layers, 4 KV heads, head_dim 128. Trained on 600+ languages. GGUF Q8_0 file size."
@@ -1467,6 +1548,7 @@
     "max_context_k": 16,
     "layers": 40,
     "mmlu_score": 51.4,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. BigCode. 40 layers, 4 KV heads, head_dim 128. Trained on 600+ languages. GGUF Q4_K_M file size."
@@ -1483,6 +1565,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 70.9,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "32 layers, 32 KV heads (full MHA), head_dim 96. GGUF Q8_0 file size."
@@ -1499,6 +1582,7 @@
     "max_context_k": 128,
     "layers": 32,
     "mmlu_score": 70.9,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "32 layers, 32 KV heads (full MHA), head_dim 96. GGUF Q4_K_M file size."
@@ -1515,6 +1599,7 @@
     "max_context_k": 16,
     "layers": 32,
     "mmlu_score": 50.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. Llama architecture. 32 layers, 32 KV heads (full MHA), head_dim 128. 16K context. GGUF Q8_0 file size."
@@ -1531,6 +1616,7 @@
     "max_context_k": 16,
     "layers": 32,
     "mmlu_score": 50.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [],
     "notes": "Code model. Llama architecture. 32 layers, 32 KV heads (full MHA), head_dim 128. 16K context. GGUF Q4_K_M file size."
@@ -1547,6 +1633,7 @@
     "max_context_k": 32,
     "layers": 36,
     "mmlu_score": 65.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning"
@@ -1565,6 +1652,7 @@
     "max_context_k": 32,
     "layers": 36,
     "mmlu_score": 65.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning"
@@ -1583,6 +1671,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 65.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -1601,6 +1690,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": 65.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -1619,6 +1709,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 72.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 46.8,
     "features": [
       "tool_use"
@@ -1637,6 +1728,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 72.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 46.8,
     "features": [
       "tool_use"
@@ -1655,6 +1747,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 82.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -1675,6 +1768,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": 82.0,
+    "mmlu_kind": "original",
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -1695,6 +1789,7 @@
     "max_context_k": 128,
     "layers": 24,
     "mmlu_score": 75.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 60.7,
     "features": [
       "reasoning",
@@ -1715,6 +1810,7 @@
     "max_context_k": 128,
     "layers": 24,
     "mmlu_score": 75.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 60.7,
     "features": [
       "reasoning",
@@ -1735,6 +1831,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 88.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 74.0,
     "features": [
       "reasoning",
@@ -1755,6 +1852,7 @@
     "max_context_k": 128,
     "layers": 80,
     "mmlu_score": 88.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 74.0,
     "features": [
       "reasoning",
@@ -1775,6 +1873,7 @@
     "max_context_k": 256,
     "layers": 45,
     "mmlu_score": 84.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 74.4,
     "features": [
       "reasoning",
@@ -1795,6 +1894,7 @@
     "max_context_k": 256,
     "layers": 45,
     "mmlu_score": 84.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 74.4,
     "features": [
       "reasoning",
@@ -1815,6 +1915,7 @@
     "max_context_k": 200,
     "layers": 62,
     "mmlu_score": 87.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 68.2,
     "features": [
       "reasoning",
@@ -1835,6 +1936,7 @@
     "max_context_k": 200,
     "layers": 62,
     "mmlu_score": 87.0,
+    "mmlu_kind": "original",
     "swe_bench_score": 68.2,
     "features": [
       "reasoning",
@@ -1855,6 +1957,7 @@
     "max_context_k": 128,
     "layers": 35,
     "mmlu_score": 60.0,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -1875,6 +1978,7 @@
     "max_context_k": 128,
     "layers": 35,
     "mmlu_score": 60.0,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -1895,6 +1999,7 @@
     "max_context_k": 128,
     "layers": 42,
     "mmlu_score": 69.4,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -1915,6 +2020,7 @@
     "max_context_k": 128,
     "layers": 42,
     "mmlu_score": 69.4,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -1935,6 +2041,7 @@
     "max_context_k": 256,
     "layers": 30,
     "mmlu_score": 82.6,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "active_weight_gb": 3.85,
     "features": [
@@ -1956,6 +2063,7 @@
     "max_context_k": 256,
     "layers": 30,
     "mmlu_score": 82.6,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "active_weight_gb": 2.44,
     "features": [
@@ -1977,6 +2085,7 @@
     "max_context_k": 256,
     "layers": 60,
     "mmlu_score": 85.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -1997,6 +2106,7 @@
     "max_context_k": 256,
     "layers": 60,
     "mmlu_score": 85.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2017,6 +2127,7 @@
     "max_context_k": 256,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -2036,6 +2147,7 @@
     "max_context_k": 256,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "reasoning",
@@ -2055,6 +2167,7 @@
     "max_context_k": 256,
     "layers": 52,
     "mmlu_score": 79.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 50.2,
     "active_weight_gb": 3.13,
     "features": [
@@ -2075,6 +2188,7 @@
     "max_context_k": 256,
     "layers": 52,
     "mmlu_score": 79.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 50.2,
     "active_weight_gb": 2.3,
     "features": [
@@ -2095,6 +2209,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": 85.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": 73.4,
     "active_weight_gb": 2.95,
     "features": [
@@ -2116,6 +2231,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": 85.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": 73.4,
     "active_weight_gb": 1.77,
     "features": [
@@ -2137,6 +2253,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 86.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": 77.2,
     "features": [
       "vision",
@@ -2157,6 +2274,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 86.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": 77.2,
     "features": [
       "vision",
@@ -2176,12 +2294,13 @@
     "kv_per_1k_gb": 0.065,
     "max_context_k": 160,
     "layers": 61,
-    "mmlu_score": 90.8,
+    "mmlu_score": 85.0,
+    "mmlu_kind": "pro",
     "swe_bench_score": 57.6,
     "features": [
       "reasoning"
     ],
-    "notes": "671B MoE (37B active), MLA KV compression; split GGUF ~381 GiB Active params: 37B (DeepSeek-R1 model card).",
+    "notes": "671B MoE (37B active), MLA KV compression; split GGUF ~381 GiB Active params: 37B (DeepSeek-R1 model card). MMLU-Pro (EM) 85.0 from the DeepSeek-R1-0528 model card.",
     "active_weight_gb": 21.02
   },
   {
@@ -2195,12 +2314,13 @@
     "kv_per_1k_gb": 0.065,
     "max_context_k": 160,
     "layers": 61,
-    "mmlu_score": 90.8,
+    "mmlu_score": 85.0,
+    "mmlu_kind": "pro",
     "swe_bench_score": 57.6,
     "features": [
       "reasoning"
     ],
-    "notes": "671B MoE (37B active), MLA KV compression; split GGUF ~664 GiB Active params: 37B (DeepSeek-R1 model card).",
+    "notes": "671B MoE (37B active), MLA KV compression; split GGUF ~664 GiB Active params: 37B (DeepSeek-R1 model card). MMLU-Pro (EM) 85.0 from the DeepSeek-R1-0528 model card.",
     "active_weight_gb": 36.63
   },
   {
@@ -2215,6 +2335,7 @@
     "max_context_k": 1024,
     "layers": 48,
     "mmlu_score": 82.9,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "reasoning"
@@ -2234,6 +2355,7 @@
     "max_context_k": 1024,
     "layers": 48,
     "mmlu_score": 82.9,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "reasoning"
@@ -2253,6 +2375,7 @@
     "max_context_k": 1024,
     "layers": 70,
     "mmlu_score": 89.4,
+    "mmlu_kind": "original",
     "swe_bench_score": 78.9,
     "features": [
       "reasoning"
@@ -2272,6 +2395,7 @@
     "max_context_k": 1024,
     "layers": 70,
     "mmlu_score": 89.4,
+    "mmlu_kind": "original",
     "swe_bench_score": 78.9,
     "features": [
       "reasoning"
@@ -2291,6 +2415,7 @@
     "max_context_k": 198,
     "layers": 78,
     "mmlu_score": 86.9,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -2310,6 +2435,7 @@
     "max_context_k": 198,
     "layers": 78,
     "mmlu_score": 86.9,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -2329,6 +2455,7 @@
     "max_context_k": 1024,
     "layers": 36,
     "mmlu_score": 88.5,
+    "mmlu_kind": "unknown",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2349,6 +2476,7 @@
     "max_context_k": 1024,
     "layers": 36,
     "mmlu_score": 88.5,
+    "mmlu_kind": "unknown",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2369,6 +2497,7 @@
     "max_context_k": 256,
     "layers": 45,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 76.5,
     "features": [
       "vision",
@@ -2390,6 +2519,7 @@
     "max_context_k": 256,
     "layers": 45,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 76.5,
     "features": [
       "vision",
@@ -2411,6 +2541,7 @@
     "max_context_k": 1024,
     "layers": 43,
     "mmlu_score": 86.4,
+    "mmlu_kind": "pro",
     "swe_bench_score": 79.0,
     "features": [
       "tool_use",
@@ -2431,6 +2562,7 @@
     "max_context_k": 1024,
     "layers": 43,
     "mmlu_score": 86.4,
+    "mmlu_kind": "pro",
     "swe_bench_score": 79.0,
     "features": [
       "tool_use",
@@ -2451,6 +2583,7 @@
     "max_context_k": 1024,
     "layers": 61,
     "mmlu_score": 87.5,
+    "mmlu_kind": "pro",
     "swe_bench_score": 80.6,
     "features": [
       "tool_use",
@@ -2471,6 +2604,7 @@
     "max_context_k": 1024,
     "layers": 61,
     "mmlu_score": 87.5,
+    "mmlu_kind": "pro",
     "swe_bench_score": 80.6,
     "features": [
       "tool_use",
@@ -2491,6 +2625,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 84.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": 86.0,
     "features": [
       "vision",
@@ -2511,6 +2646,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 84.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": 86.0,
     "features": [
       "vision",
@@ -2531,6 +2667,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 70.6,
     "features": [
       "tool_use",
@@ -2550,6 +2687,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 70.6,
     "features": [
       "tool_use",
@@ -2569,6 +2707,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 79.0,
     "features": [
       "tool_use",
@@ -2589,6 +2728,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 79.0,
     "features": [
       "tool_use",
@@ -2609,6 +2749,7 @@
     "max_context_k": 256,
     "layers": 60,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 86.0,
     "features": [
       "tool_use",
@@ -2629,6 +2770,7 @@
     "max_context_k": 256,
     "layers": 60,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 86.0,
     "features": [
       "tool_use",
@@ -2649,6 +2791,7 @@
     "max_context_k": 128,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 76.0,
     "features": [
       "vision",
@@ -2669,6 +2812,7 @@
     "max_context_k": 128,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 76.0,
     "features": [
       "vision",
@@ -2689,6 +2833,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 77.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2709,6 +2854,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 77.2,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2729,6 +2875,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 70.9,
     "features": [
       "tool_use",
@@ -2749,6 +2896,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 70.9,
     "features": [
       "tool_use",
@@ -2769,6 +2917,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 73.23,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2790,6 +2939,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": 73.23,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2811,6 +2961,7 @@
     "max_context_k": 1024,
     "layers": 45,
     "mmlu_score": 86.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -2831,6 +2982,7 @@
     "max_context_k": 1024,
     "layers": 45,
     "mmlu_score": 86.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -2851,6 +3003,7 @@
     "max_context_k": 128,
     "layers": 30,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -2869,6 +3022,7 @@
     "max_context_k": 128,
     "layers": 30,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use"
@@ -2887,6 +3041,7 @@
     "max_context_k": 288,
     "layers": 61,
     "mmlu_score": 73.11,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2908,6 +3063,7 @@
     "max_context_k": 288,
     "layers": 61,
     "mmlu_score": 73.11,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -2928,14 +3084,15 @@
     "kv_per_1k_gb": 0.029,
     "max_context_k": 256,
     "layers": 60,
-    "mmlu_score": 87.0,
+    "mmlu_score": 87.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 76.2,
     "features": [
       "vision",
       "tool_use",
       "reasoning"
     ],
-    "notes": "Sparse MoE, 397B total with ~17B active per token. 60 layers, 15 full-attention (2 KV heads, head_dim 256), 45 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 76.2. GGUF Q4_K_M file size.",
+    "notes": "Sparse MoE, 397B total with ~17B active per token. 60 layers, 15 full-attention (2 KV heads, head_dim 256), 45 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 76.2. GGUF Q4_K_M file size. MMLU-Pro 87.8 from the Qwen3.5-397B-A17B model card.",
     "active_weight_gb": 9.73
   },
   {
@@ -2949,14 +3106,15 @@
     "kv_per_1k_gb": 0.029,
     "max_context_k": 256,
     "layers": 60,
-    "mmlu_score": 87.0,
+    "mmlu_score": 87.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 76.2,
     "features": [
       "vision",
       "tool_use",
       "reasoning"
     ],
-    "notes": "Sparse MoE, 397B total with ~17B active per token. 60 layers, 15 full-attention (2 KV heads, head_dim 256), 45 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 76.2. GGUF Q8_0 file size.",
+    "notes": "Sparse MoE, 397B total with ~17B active per token. 60 layers, 15 full-attention (2 KV heads, head_dim 256), 45 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 76.2. GGUF Q8_0 file size. MMLU-Pro 87.8 from the Qwen3.5-397B-A17B model card.",
     "active_weight_gb": 16.81
   },
   {
@@ -2970,14 +3128,15 @@
     "kv_per_1k_gb": 0.023,
     "max_context_k": 256,
     "layers": 48,
-    "mmlu_score": 85.0,
+    "mmlu_score": 86.7,
+    "mmlu_kind": "pro",
     "swe_bench_score": 72.0,
     "features": [
       "vision",
       "tool_use",
       "reasoning"
     ],
-    "notes": "Sparse MoE, 122B total with ~10B active per token. 48 layers, 12 full-attention (2 KV heads, head_dim 256), 36 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 72.0. GGUF Q4_K_M file size.",
+    "notes": "Sparse MoE, 122B total with ~10B active per token. 48 layers, 12 full-attention (2 KV heads, head_dim 256), 36 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 72.0. GGUF Q4_K_M file size. MMLU-Pro 86.7 from the Qwen3.5-122B-A10B model card.",
     "active_weight_gb": 5.84
   },
   {
@@ -2991,14 +3150,15 @@
     "kv_per_1k_gb": 0.023,
     "max_context_k": 256,
     "layers": 48,
-    "mmlu_score": 85.0,
+    "mmlu_score": 86.7,
+    "mmlu_kind": "pro",
     "swe_bench_score": 72.0,
     "features": [
       "vision",
       "tool_use",
       "reasoning"
     ],
-    "notes": "Sparse MoE, 122B total with ~10B active per token. 48 layers, 12 full-attention (2 KV heads, head_dim 256), 36 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 72.0. GGUF Q8_0 file size.",
+    "notes": "Sparse MoE, 122B total with ~10B active per token. 48 layers, 12 full-attention (2 KV heads, head_dim 256), 36 linear-attention. Native 262K context. Multimodal (separate mmproj vision projector, not counted in the weight). SWE-bench Verified 72.0. GGUF Q8_0 file size. MMLU-Pro 86.7 from the Qwen3.5-122B-A10B model card.",
     "active_weight_gb": 9.91
   },
   {
@@ -3013,6 +3173,7 @@
     "max_context_k": 192,
     "layers": 62,
     "mmlu_score": 82.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 80.2,
     "features": [
       "reasoning",
@@ -3033,6 +3194,7 @@
     "max_context_k": 192,
     "layers": 62,
     "mmlu_score": 82.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 80.2,
     "features": [
       "reasoning",
@@ -3053,6 +3215,7 @@
     "max_context_k": 198,
     "layers": 78,
     "mmlu_score": 83.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 77.8,
     "features": [
       "tool_use"
@@ -3072,6 +3235,7 @@
     "max_context_k": 198,
     "layers": 78,
     "mmlu_score": 83.0,
+    "mmlu_kind": "unknown",
     "swe_bench_score": 77.8,
     "features": [
       "tool_use"
@@ -3091,6 +3255,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": 29.7,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3111,6 +3276,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": 29.7,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3131,6 +3297,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": 55.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3151,6 +3318,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": 55.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3171,6 +3339,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": 79.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3191,6 +3360,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": 79.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3211,6 +3381,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": 82.5,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3231,6 +3402,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": 82.5,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3251,6 +3423,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 86.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": 72.4,
     "features": [
       "vision",
@@ -3271,6 +3444,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": 86.1,
+    "mmlu_kind": "pro",
     "swe_bench_score": 72.4,
     "features": [
       "vision",
@@ -3291,6 +3465,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": 85.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": 69.2,
     "features": [
       "vision",
@@ -3312,6 +3487,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": 85.3,
+    "mmlu_kind": "pro",
     "swe_bench_score": 69.2,
     "features": [
       "vision",
@@ -3333,6 +3509,7 @@
     "max_context_k": 256,
     "layers": 52,
     "mmlu_score": 81.94,
+    "mmlu_kind": "pro",
     "swe_bench_score": 51.56,
     "features": [
       "tool_use",
@@ -3353,6 +3530,7 @@
     "max_context_k": 256,
     "layers": 52,
     "mmlu_score": 81.94,
+    "mmlu_kind": "pro",
     "swe_bench_score": 51.56,
     "features": [
       "tool_use",
@@ -3373,6 +3551,7 @@
     "max_context_k": 1024,
     "layers": 88,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 71.1,
     "features": [
       "vision",
@@ -3394,6 +3573,7 @@
     "max_context_k": 1024,
     "layers": 88,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 71.1,
     "features": [
       "vision",
@@ -3415,6 +3595,7 @@
     "max_context_k": 256,
     "layers": 88,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3436,6 +3617,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 84.5,
     "features": [
       "tool_use",
@@ -3456,6 +3638,7 @@
     "max_context_k": 256,
     "layers": 48,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 84.5,
     "features": [
       "tool_use",
@@ -3476,6 +3659,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 51.0,
     "features": [
       "tool_use",
@@ -3496,6 +3680,7 @@
     "max_context_k": 128,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 51.0,
     "features": [
       "tool_use",
@@ -3516,6 +3701,7 @@
     "max_context_k": 256,
     "layers": 49,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 74.2,
     "features": [
       "tool_use",
@@ -3536,6 +3722,7 @@
     "max_context_k": 256,
     "layers": 49,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 74.2,
     "features": [
       "tool_use",
@@ -3556,6 +3743,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3577,6 +3765,7 @@
     "max_context_k": 256,
     "layers": 40,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3598,6 +3787,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 61.1,
     "features": [
       "vision",
@@ -3618,6 +3808,7 @@
     "max_context_k": 256,
     "layers": 32,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 61.1,
     "features": [
       "vision",
@@ -3638,6 +3829,7 @@
     "max_context_k": 1024,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 81.6,
     "features": [
       "tool_use",
@@ -3658,6 +3850,7 @@
     "max_context_k": 1024,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 81.6,
     "features": [
       "tool_use",
@@ -3678,6 +3871,7 @@
     "max_context_k": 1024,
     "layers": 62,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3699,6 +3893,7 @@
     "max_context_k": 1024,
     "layers": 62,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3720,6 +3915,7 @@
     "max_context_k": 64,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -3739,6 +3935,7 @@
     "max_context_k": 64,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -3758,6 +3955,7 @@
     "max_context_k": 1024,
     "layers": 78,
     "mmlu_score": 86.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -3778,6 +3976,7 @@
     "max_context_k": 512,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 72.4,
     "features": [
       "tool_use",
@@ -3797,6 +3996,7 @@
     "max_context_k": 512,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 72.4,
     "features": [
       "tool_use",
@@ -3816,6 +4016,7 @@
     "max_context_k": 1024,
     "layers": 72,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3837,6 +4038,7 @@
     "max_context_k": 1024,
     "layers": 72,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3858,6 +4060,7 @@
     "max_context_k": 256,
     "layers": 72,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -3878,6 +4081,7 @@
     "max_context_k": 256,
     "layers": 72,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -3898,6 +4102,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 47.0,
     "features": [
       "tool_use",
@@ -3918,6 +4123,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 47.0,
     "features": [
       "tool_use",
@@ -3938,6 +4144,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 43.4,
     "features": [
       "tool_use",
@@ -3957,6 +4164,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 43.4,
     "features": [
       "tool_use",
@@ -3976,6 +4184,7 @@
     "max_context_k": 128,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -3996,6 +4205,7 @@
     "max_context_k": 128,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4016,6 +4226,7 @@
     "max_context_k": 512,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4035,6 +4246,7 @@
     "max_context_k": 512,
     "layers": 52,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4054,6 +4266,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4074,6 +4287,7 @@
     "max_context_k": 256,
     "layers": 64,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4094,6 +4308,7 @@
     "max_context_k": 1024,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 79.2,
     "features": [
       "vision",
@@ -4115,6 +4330,7 @@
     "max_context_k": 1024,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 79.2,
     "features": [
       "vision",
@@ -4136,6 +4352,7 @@
     "max_context_k": 1024,
     "layers": 48,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4157,6 +4374,7 @@
     "max_context_k": 1024,
     "layers": 48,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4178,6 +4396,7 @@
     "max_context_k": 256,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4199,6 +4418,7 @@
     "max_context_k": 256,
     "layers": 42,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4220,6 +4440,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 40.4,
     "features": [
       "tool_use"
@@ -4239,6 +4460,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 40.4,
     "features": [
       "tool_use"
@@ -4258,6 +4480,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 62.4,
     "features": [
       "reasoning",
@@ -4278,6 +4501,7 @@
     "max_context_k": 128,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 62.4,
     "features": [
       "reasoning",
@@ -4298,6 +4522,7 @@
     "max_context_k": 128,
     "layers": 42,
     "mmlu_score": 70.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 46.4,
     "features": [
       "tool_use",
@@ -4317,6 +4542,7 @@
     "max_context_k": 128,
     "layers": 42,
     "mmlu_score": 70.8,
+    "mmlu_kind": "pro",
     "swe_bench_score": 46.4,
     "features": [
       "tool_use",
@@ -4336,6 +4562,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4356,6 +4583,7 @@
     "max_context_k": 256,
     "layers": 24,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "vision",
@@ -4376,6 +4604,7 @@
     "max_context_k": 512,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 65.6,
     "features": [
       "tool_use",
@@ -4395,6 +4624,7 @@
     "max_context_k": 512,
     "layers": 36,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": 65.6,
     "features": [
       "tool_use",
@@ -4414,6 +4644,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4433,6 +4664,7 @@
     "max_context_k": 128,
     "layers": 28,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4452,6 +4684,7 @@
     "max_context_k": 512,
     "layers": 64,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4471,6 +4704,7 @@
     "max_context_k": 512,
     "layers": 64,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4490,6 +4724,7 @@
     "max_context_k": 512,
     "layers": 61,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
@@ -4510,6 +4745,7 @@
     "max_context_k": 512,
     "layers": 61,
     "mmlu_score": null,
+    "mmlu_kind": null,
     "swe_bench_score": null,
     "features": [
       "tool_use",
