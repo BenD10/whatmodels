@@ -94,7 +94,7 @@ test('sitemap dates data pages and lists every landing page', async ({ request }
 test('short-context models explain why every GPU is a tight fit', async ({ page }) => {
   await page.goto('/model/gemma-2-9b');
   await expect(page.locator('.intro')).toContainText('trained context is only 8K');
-  await expect(page.locator('table thead')).not.toContainText('16K context');
+  await expect(page.locator('table thead')).not.toContainText('32K context');
 });
 
 test('models too big for any GPU say how big the largest one is', async ({ page }) => {

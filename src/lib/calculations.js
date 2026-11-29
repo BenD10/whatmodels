@@ -31,10 +31,21 @@ export const GIB_IN_GB = 1.073741824;
 
 /**
  * Models with less than this usable context (in K tokens) are a "tight fit"
- * regardless of other criteria: below 16K, chat history, documents and code
- * barely fit, so the model isn't practical to use.
+ * regardless of other criteria. Raised from 16K on 2026-11-29: most current
+ * models reason before answering, and a few thousand thinking tokens per
+ * reply fill 16K within a few turns. 32K holds a real chat or a document;
+ * coding and agents need more, which the use-case filter asks for.
  */
-export const TIGHT_FIT_CONTEXT_K = 16;
+export const TIGHT_FIT_CONTEXT_K = 32;
+
+/**
+ * Context (K tokens) of KV cache an offloaded model keeps on the GPU. Offloading
+ * is always a tight fit, so this is the least that's still usable, not the
+ * runs-well bar: it stayed at 16K when TIGHT_FIT_CONTEXT_K went to 32K, so
+ * raising that bar didn't drop offload options (an 8B Q8 on an 8 GB card
+ * would need 64% of its weights in RAM to keep 32K, over MAX_OFFLOAD_RATIO).
+ */
+export const OFFLOAD_RESERVED_CONTEXT_K = 16;
 
 /**
  * Calculate effective VRAM and bandwidth for multi-GPU setups.
@@ -230,8 +241,8 @@ function calcKvGB(model, contextK) {
  * Calculate how much of a model's weights must be offloaded to system RAM
  * when the model doesn't fully fit in VRAM.
  *
- * Enough layers are offloaded to leave TIGHT_FIT_CONTEXT_K of KV cache on the
- * GPU, since a model with no room for context can't run.
+ * Enough layers are offloaded to leave OFFLOAD_RESERVED_CONTEXT_K of KV cache
+ * on the GPU, since a model with no room for context can't run.
  *
  * Returns feasible: false when offloading is not possible (no system RAM,
  * >50% offload ratio, or insufficient system RAM).
@@ -247,8 +258,8 @@ export function calcOffloadConfig(model, vram, systemRamGB) {
     return { feasible: true, gpuWeightGB: model.weight_gb, ramWeightGB: 0, offloadRatio: 0, estimatedLayers: 0 };
   }
 
-  // Offload enough layers to keep TIGHT_FIT_CONTEXT_K of KV cache + overhead on the GPU
-  const reserveForKV = INFERENCE_OVERHEAD_GB + calcKvGB(model, TIGHT_FIT_CONTEXT_K);
+  // Offload enough layers to keep OFFLOAD_RESERVED_CONTEXT_K of KV cache + overhead on the GPU
+  const reserveForKV = INFERENCE_OVERHEAD_GB + calcKvGB(model, OFFLOAD_RESERVED_CONTEXT_K);
   const availableForWeights = vram - reserveForKV;
 
   // Can't offload without system RAM
@@ -426,7 +437,7 @@ export function bucketModels(allModels, vram, bandwidth, minContextK, minTokPerS
       }
     } else if (offloadInfo) {
       // Weight offloading: context on the VRAM calcOffloadConfig kept free for KV
-      // (epsilon so float error doesn't floor the reserved 16K down to 15K)
+      // (epsilon so float error doesn't floor the reserved context down by 1K)
       const vramForKv = Math.max(vram - offloadInfo.gpuWeightGB - INFERENCE_OVERHEAD_GB, 0);
       maxCtxK = m.kv_per_1k_gb > 0
         ? Math.min(Math.floor(vramForKv / m.kv_per_1k_gb + 1e-9), m.max_context_k)

@@ -121,8 +121,8 @@ const MODEL_PAGE_VARIANT_FIELDS = ['id', 'quantization', 'weight_gb', 'active_we
 /** GB to one decimal, as the page prints it: keeps the inlined data short. */
 const gb1 = (gb) => Number(gb.toFixed(1));
 
-/** The VRAM table's middle column, between TIGHT_FIT_CONTEXT_K and the full context. */
-export const MODEL_PAGE_MID_CONTEXT_K = 32;
+/** The VRAM table's middle column, between TIGHT_FIT_CONTEXT_K and the full context: what coding tools want. */
+export const MODEL_PAGE_MID_CONTEXT_K = 64;
 
 /**
  * What a model page puts in <head>; see gpuPageHead.
@@ -239,7 +239,7 @@ export function modelPageData(model, gpus) {
  */
 export function modelIndexData(models) {
   return {
-    // The context the minimum VRAM is quoted at, as the intro says it ("16K")
+    // The context the minimum VRAM is quoted at, as the intro says it ("32K")
     tightContextLabel: contextLabel(TIGHT_FIT_CONTEXT_K),
     models: modelPages(models).map((m) => ({
       slug: m.slug,

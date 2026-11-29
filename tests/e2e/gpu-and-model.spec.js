@@ -60,7 +60,7 @@ test('a model page says how it runs on the GPU in the link', async ({ page, cons
   await page.goto('/model/qwen3-5-27b?gpu=m4-max&mem=128');
   await expect(yours).toContainText('On your M4 Max (128 GB): runs well');
   await page.goto('/model/qwen3-5-27b?gpu=rtx-4060');
-  await expect(yours).toContainText(/^On your RTX 4060: doesn't fit in 8 GB; it needs [\d.]+ GB for 16K context\./);
+  await expect(yours).toContainText(/^On your RTX 4060: doesn't fit in 8 GB; it needs [\d.]+ GB for 32K context\./);
   await page.goto('/model/qwen3-5-27b?vram=24');
   await expect(yours).toContainText(/^With 24 GB of VRAM: runs well at Q\w+, with \d+K context\./);
   await expect(yours).not.toContainText('tok/s');

@@ -202,8 +202,8 @@ Each model is placed into one of three buckets:
 
 | Bucket | Condition |
 |---|---|
-| **Runs well** | Fits in VRAM with ≥ 16K context (`TIGHT_FIT_CONTEXT_K`), and meets any user-set minimum context, speed and features |
-| **Tight fit** | Runs, but with < 16K context, below a user-set minimum, or only by offloading weights to system RAM |
+| **Runs well** | Fits in VRAM with ≥ 32K context (`TIGHT_FIT_CONTEXT_K`), and meets any user-set minimum context, speed and features |
+| **Tight fit** | Runs, but with < 32K context, below a user-set minimum, or only by offloading weights to system RAM |
 | **Doesn't fit** | Weights don't fit even with offloading, or there's no room left for any KV cache |
 
 ---

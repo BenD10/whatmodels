@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcMaxContext, calcMaxContextWithOffload, calcMultiGpuResources, calcOffloadConfig, calcOffloadPenalty, calcTokPerSec, qualityTier, codingQualityTier, bucketModels, groupVariants, calcVramForContext, gpuConfigs, topModelsByScore, bestVariantFor, gpusForModel, summarizeResults, groupByBestStatus, cheapestGpusFor, upgradeOptionsFor, MIN_UPGRADE_VRAM_GB, GOOD_QUALITY_MMLU, INFERENCE_OVERHEAD_GB, GIB_IN_GB, MOE_TOKEN_OVERHEAD_MS, APPLE_ULTRA_BANDWIDTH_EFFICIENCY, effectiveBandwidth, isAppleUltra, TIGHT_FIT_CONTEXT_K, MAX_OFFLOAD_RATIO, ALMOST_FITS_FACTOR, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL, shortfallGB, splitAlmostFits, topPick } from './calculations.js';
+import { calcMaxContext, calcMaxContextWithOffload, calcMultiGpuResources, calcOffloadConfig, calcOffloadPenalty, calcTokPerSec, qualityTier, codingQualityTier, bucketModels, groupVariants, calcVramForContext, gpuConfigs, topModelsByScore, bestVariantFor, gpusForModel, summarizeResults, groupByBestStatus, cheapestGpusFor, upgradeOptionsFor, MIN_UPGRADE_VRAM_GB, GOOD_QUALITY_MMLU, INFERENCE_OVERHEAD_GB, GIB_IN_GB, MOE_TOKEN_OVERHEAD_MS, APPLE_ULTRA_BANDWIDTH_EFFICIENCY, effectiveBandwidth, isAppleUltra, TIGHT_FIT_CONTEXT_K, OFFLOAD_RESERVED_CONTEXT_K, MAX_OFFLOAD_RATIO, ALMOST_FITS_FACTOR, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL, shortfallGB, splitAlmostFits, topPick } from './calculations.js';
 import allGpus from './data/gpus.json';
 
 // ---------------------------------------------------------------------------
@@ -592,7 +592,12 @@ describe('bucketModels', () => {
   });
 
   it('uses TIGHT_FIT_CONTEXT_K threshold', () => {
-    expect(TIGHT_FIT_CONTEXT_K).toBe(16);
+    expect(TIGHT_FIT_CONTEXT_K).toBe(32);
+  });
+
+  it('keeps offloading on its own, lower context reserve', () => {
+    expect(OFFLOAD_RESERVED_CONTEXT_K).toBe(16);
+    expect(OFFLOAD_RESERVED_CONTEXT_K).toBeLessThan(TIGHT_FIT_CONTEXT_K);
   });
 
   // Feature filtering tests
@@ -936,7 +941,7 @@ describe('calcOffloadConfig', () => {
     expect(result.ramWeightGB).toBe(0);
   });
 
-  it('offloads enough weights to keep 16K of KV cache on the GPU', () => {
+  it('offloads enough weights to keep OFFLOAD_RESERVED_CONTEXT_K (16K) of KV cache on the GPU', () => {
     // 8 GB VRAM − (1.0 overhead + 0.122 × 16K = 1.952 KV) → 5.048 GB for weights
     // 8.54 GB weights → 3.492 GB overflow → offloadRatio = 3.492/8.54 ≈ 0.409
     const result = calcOffloadConfig(offloadModel, 8, 32);
@@ -1046,7 +1051,7 @@ describe('bucketModels with offloading', () => {
     expect(withRam.noFit.some((m) => m.id === 'test-offload')).toBe(false);
   });
 
-  it('gives offloaded models the 16K context reserved on the GPU', () => {
+  it('gives offloaded models the 16K context reserved on the GPU (OFFLOAD_RESERVED_CONTEXT_K)', () => {
     // RTX 4060 (8 GB) + 32 GB RAM: previously the weights took all but the
     // overhead, leaving 0K context
     const result = bucketModels([offloadModel], 8, 272, null, null, [], 'mmlu', 32);
@@ -1144,7 +1149,8 @@ const mediumQ4 = { ...mediumModel, id: 'test-medium-q4', quantization: 'Q4_K_M',
 
 describe('topModelsByScore', () => {
   it('returns one variant per model, highest precision, best score first', () => {
-    const { fits } = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 64, 1000, null, null);
+    // 96 GB: Test Large leaves 52.5 / 1.25 = 42K → runs well, so it leads on MMLU
+    const { fits } = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 96, 1000, null, null);
     const top = topModelsByScore(fits, 'mmlu_score', 2);
     expect(top.map((m) => m.name)).toEqual(['Test Large', 'Test Medium']);
     expect(top[1].id).toBe('test-medium');
@@ -1162,15 +1168,15 @@ describe('topModelsByScore', () => {
 
 describe('bestVariantFor', () => {
   it('picks the highest-precision variant that runs well', () => {
-    // 14 GB: Q8 (8.99 GB) leaves 5.01 / 0.25 = 20K context → fits
-    const best = bestVariantFor([mediumModel, mediumQ4], 14, 500);
+    // 18 GB: Q8 (8.99 GB) leaves 9.01 / 0.25 = 36K context → fits
+    const best = bestVariantFor([mediumModel, mediumQ4], 18, 500);
     expect(best.status).toBe('fits');
     expect(best.variant.id).toBe('test-medium');
   });
 
   it('falls back to a smaller variant when the larger does not fit', () => {
-    // 10 GB: Q8 (8.99 GB) leaves 1.01 / 0.25 = 4K → only tight; Q4 (4.9 GB) → 20K → fits
-    expect(bestVariantFor([mediumModel, mediumQ4], 10, 500).variant.id).toBe('test-medium-q4');
+    // 14 GB: Q8 (8.99 GB) leaves 5.01 / 0.25 = 20K → only tight; Q4 (4.9 GB) → 36K → fits
+    expect(bestVariantFor([mediumModel, mediumQ4], 14, 500).variant.id).toBe('test-medium-q4');
   });
 
   it('reports tight when only a tight fit exists', () => {
@@ -1204,9 +1210,9 @@ describe('gpusForModel', () => {
 
 describe('summarizeResults', () => {
   it('counts each model once, at its best status', () => {
-    // 10 GB: mediumQ4 runs well (20K) but mediumModel Q8 gets only 4K (tight), so
+    // 14 GB: mediumQ4 runs well (36K) but mediumModel Q8 gets only 20K (tight), so
     // Test Medium counts only as fits; largeModel does not fit
-    const r = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 10, 500, null, null);
+    const r = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 14, 500, null, null);
     const s = summarizeResults(r);
     expect(s.counts).toEqual({ fits: 2, tight: 0, noFit: 1, filteredOut: 0 });
     expect(s.runs).toBe(2);
@@ -1221,7 +1227,8 @@ describe('summarizeResults', () => {
   });
 
   it('picks highlights from models that run well', () => {
-    const r = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 64, 1000, null, null);
+    // 96 GB: Test Large gets 42K → runs well
+    const r = bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 96, 1000, null, null);
     const s = summarizeResults(r);
     expect(s.bestGeneral.name).toBe('Test Large');
     expect(s.bestCoding.name).toBe('Test Large');
@@ -1261,24 +1268,27 @@ describe('summarizeResults', () => {
 
 describe('groupByBestStatus', () => {
   it('lists each model once, under its best status', () => {
-    // 10 GB: Test Medium Q4 runs well, its Q8 is only tight; Test Large does not fit at all
-    const g = groupByBestStatus(bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 10, 500, null, null));
+    // 14 GB: Test Medium Q4 runs well (36K), its Q8 is only tight (20K); Test Large does not fit at all
+    const g = groupByBestStatus(bucketModels([smallModel, mediumModel, mediumQ4, largeModel], 14, 500, null, null));
     expect(g.fits.map((m) => m.name).sort()).toEqual(['Test Medium', 'Test Small']);
     expect(g.tight).toEqual([]);
     expect(g.noFit.map((m) => m.name)).toEqual(['Test Large']);
   });
 
   it('keeps worse variants on the card as otherVariants, tagged with their status', () => {
-    // 9 GB: Q4 leaves 4.1 / 0.25 = 16K → fits; Q8 needs 9.24 GB → doesn't fit
-    const g = groupByBestStatus(bucketModels([mediumModel, mediumQ4], 9, 500, null, null));
+    // A lighter KV cache (0.05 GB per 1K), so one GPU can run the Q4 well and not load the Q8.
+    // 9 GB: Q4 leaves 4.1 / 0.05 = 82K → fits; Q8 leaves 0.01 / 0.05 = 0K → doesn't fit
+    const lightQ8 = { ...mediumModel, kv_per_1k_gb: 0.05 };
+    const lightQ4 = { ...mediumQ4, kv_per_1k_gb: 0.05 };
+    const g = groupByBestStatus(bucketModels([lightQ8, lightQ4], 9, 500, null, null));
     const medium = g.fits[0];
     expect(medium.variants.map((v) => v.id)).toEqual(['test-medium-q4']);
     expect(medium.otherVariants.map((v) => [v.id, v.status])).toEqual([['test-medium', 'noFit']]);
   });
 
   it('tags tight variants of a model that runs well', () => {
-    // 9.5 GB: Q4 (4.9 GB) leaves 4.6 / 0.25 = 18K → fits; Q8 (8.99 GB) leaves 0.51 / 0.25 = 2K → tight
-    const g = groupByBestStatus(bucketModels([mediumModel, mediumQ4], 9.5, 500, null, null));
+    // 14 GB: Q4 (4.9 GB) leaves 9.1 / 0.25 = 36K → fits; Q8 (8.99 GB) leaves 5.01 / 0.25 = 20K → tight
+    const g = groupByBestStatus(bucketModels([mediumModel, mediumQ4], 14, 500, null, null));
     expect(g.fits[0].otherVariants.map((v) => [v.id, v.status])).toEqual([['test-medium', 'tight']]);
     expect(g.tight).toEqual([]);
   });
@@ -1305,11 +1315,13 @@ const shopGpus = [
 
 describe('cheapestGpusFor', () => {
   it('ranks buyable GPUs that run the smallest quantization well by MSRP', () => {
-    // Test Medium Q4 (4.9 GB): 8 GB leaves 3.1 / 0.25 = 12K (only tight); 12 GB leaves 28K
+    // Test Medium Q4 (4.9 GB): 12 GB leaves 7.1 / 0.25 = 28K (only tight); 16 GB leaves 44K
     const picks = cheapestGpusFor([mediumModel, mediumQ4], shopGpus);
-    expect(picks.map((p) => p.gpu.id)).toEqual(['mid-12', 'mid-12-pricey', 'big-16']);
-    // tok/s is for the smallest quantization: 4.9 GiB → 5.26 GB; round(456 / 6.26) = 73
-    expect(picks[0].tokPerSec).toBe(73);
+    expect(picks.map((p) => p.gpu.id)).toEqual(['big-16', 'huge-24']);
+    // tok/s is for the smallest quantization: 4.9 GiB → 5.26 GB; round(640 / 6.26) = 102
+    expect(picks[0].tokPerSec).toBe(102);
+    // By MSRP among those that run it well: smallModel runs well on all five priced cards
+    expect(cheapestGpusFor([smallModel], shopGpus).map((p) => p.gpu.id)).toEqual(['cheap-8', 'mid-12', 'mid-12-pricey']);
   });
 
   it('skips Apple, GPUs without an MSRP, and GPUs that only fit tightly', () => {
