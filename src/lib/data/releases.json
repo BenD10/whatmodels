@@ -1,10 +1,17 @@
 [
   {
     "date": "2026-11-28",
-    "title": "Inkling 2 Mini and Small, Ling 3.2 Air and Mellum2.1 Instruct",
-    "summary": "Four new models, led by Thinking Machines' Inkling 2 Mini, a 26B looped mixture-of-experts model that fits a 24 GB card with 213K context. Also new: the 594B Inkling 2 Small, Ling 3.2 Air and JetBrains' Mellum2.1 Instruct.",
+    "title": "GPT-OSS 120B, Inkling 2 Mini, MiniCPM5 2B and four more K2-Horizon sizes",
+    "summary": "Eleven new models, led by OpenAI's GPT-OSS 120B, which fits in 64 GB with its full 128K context, and Inkling 2 Mini, which fits a 24 GB card with 213K context. Also new: MiniCPM5 2B, MiniCPM-V 4.7 1B, K2-Horizon from 0.9B to 375B, Inkling 2 Small, Ling 3.2 Air and Mellum2.1 Instruct.",
     "models_added": [
+      "GPT-OSS 120B",
       "Inkling 2 Mini",
+      "MiniCPM5 2B",
+      "MiniCPM-V 4.7 1B",
+      "K2-Horizon 375B A23B",
+      "K2-Horizon 32B",
+      "K2-Horizon 3.7B",
+      "K2-Horizon 0.9B",
       "Inkling 2 Small",
       "Ling 3.2 Air",
       "Mellum2.1 12B A2.5B Instruct"
