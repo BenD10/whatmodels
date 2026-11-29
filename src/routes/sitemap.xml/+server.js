@@ -1,6 +1,7 @@
 import gpus from '$lib/data/gpus.json';
 import allModels from '$lib/data/models.json';
-import { DATA_UPDATED, SITE_URL as SITE, sitemapEntries } from '$lib/pages.js';
+import { sitemapEntries } from '$lib/server/pages.js';
+import { DATA_UPDATED, SITE_URL as SITE } from '$lib/site.js';
 
 export const prerender = true;
 

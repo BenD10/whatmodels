@@ -16,6 +16,8 @@ const PAGES = [
   // Google's "good" line is the limit here; the footer follow-up in the
   // pagespeed report would bring it to 0 and this back to the default.
   { path: '/?gpu=rtx-4090&ctx=32', ready: '.overview', cls: 0.1 },
+  // The Facebook-spike link: on phones it opens with the form folded and the top pick in view
+  { path: '/?gpu=rtx-5060-ti-16gb&ram=24', ready: '.top-pick', cls: 0.1 },
   { path: '/gpu/rtx-4090', ready: '.overview' },
   { path: '/model/qwen3-5-27b', ready: 'h1' },
   // Arriving from the tool: the "On your GPU" line fills space reserved before hydration

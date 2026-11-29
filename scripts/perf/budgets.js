@@ -25,7 +25,16 @@
 //   primer        43.7 -> 44.3   5.1 ->  5.1  (SvelteKit's client code for
 //   privacy       43.4 -> 44.0   4.8 ->  4.8   server-loaded data, +0.6 KiB)
 // Per data release: the slimmed model rows cost about 0.02 KiB gzipped each,
-// in the home JS and in the HTML of every GPU and VRAM page.
+// in the HTML of every GPU page and in the home tool's results chunk (loaded
+// on demand, so not in the home budget).
+//
+// 2026-11-29: Svelte 5.57 -> 5.59 added ~4.5 KiB to every page's runtime.
+// The budgets stayed; the pages shed code instead. Rules that keep it so:
+//   - code that runs only at prerender lives in $lib/server (page facts,
+//     descriptions, OG cards, release views); SvelteKit won't bundle it;
+//   - build-time text (titles, descriptions, JSON-LD) comes from the load;
+//   - site.js and format.js import nothing (src/lib/site.test.js);
+//   - the home answer is a lazy chunk ($lib/homeResults.js).
 
 const KiB = 1024;
 

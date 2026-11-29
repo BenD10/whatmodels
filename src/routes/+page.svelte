@@ -2,20 +2,21 @@
   import { browser } from '$app/environment';
   import { afterNavigate, replaceState } from '$app/navigation';
   import gpus from '$lib/data/gpus.json';
-  // models.json cut to the fields the results read, at build time (vite.config.js)
-  import models from 'virtual:result-models';
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
-  import { memOptionIndex, memParam } from '$lib/pages.js';
+  import { memOptionIndex, memParam } from '$lib/site.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
+  import { deviceClass, trackResultsSeen } from '$lib/analytics.js';
+  import { hardwareQuery, hardwareShortName, hardwareSummary } from '$lib/hardware.js';
+  import { tick } from 'svelte';
   import GpuInput from '$lib/components/GpuInput.svelte';
-  import ModelResults from '$lib/components/ModelResults.svelte';
-  import NotifySignup from '$lib/components/NotifySignup.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
+  import { loadHomeResults, prefetchHomeResultsWhenIdle } from '$lib/homeResults.js';
 
-  // Counts come from the data so the snippet stays true after each release. One
-  // model page per name: counted from the slim rows, so models.json stays out
-  // of the home page's JS (projections.test.js checks the two counts agree)
-  const description = homeDescription({ modelCount: new Set(models.map((m) => m.name)).size, gpuCount: gpus.length });
+  let { data } = $props();
+
+  // Counts come from the data at prerender (+page.server.js), so the snippet
+  // stays true after each release without the model rows in this page's JS
+  const description = $derived(homeDescription(data));
 
   /** Validate and sanitize URL query parameters */
   function parseUrlParams(params) {
@@ -133,6 +134,14 @@
 
   const initialHw = computeInitialHardware(urlParams);
 
+  // The answer is its own chunk ($lib/homeResults.js): a shared link fetches
+  // it now, alongside hydration; a plain visit once the browser is idle
+  let HomeResults = $state(null);
+  if (browser) {
+    if (initialHw.vram != null) loadHomeResults().then((c) => (HomeResults = c));
+    else prefetchHomeResultsWhenIdle();
+  }
+
   let vram = $state(initialHw.vram);
   let bandwidth = $state(initialHw.bandwidth);
   let minContextK = $state(urlParams.contextK !== '' ? Number(urlParams.contextK) : null);
@@ -141,7 +150,22 @@
   let systemRamGB = $state(urlParams.systemRam !== '' ? parseFloat(urlParams.systemRam) : null);
   let sortBy = $state(urlParams.sortBy);
   let gpuId = $state(urlParams.gpuId);
-  let gpuName = $derived(gpus.find((g) => g.id === gpuId)?.name ?? null);
+  let memIdx = $state(urlParams.memIdx);
+  let manualVram = $state(urlParams.manualVram);
+  let gpuQuantity = $state(Number(urlParams.gpuQuantity) || 1);
+  let gpu = $derived(gpus.find((g) => g.id === gpuId) ?? null);
+  let gpuName = $derived(gpu?.name ?? null);
+
+  // The hardware in words and as a query for model links
+  let memGb = $derived(gpu?.vram_options ? (gpu.vram_options[Number(memIdx)]?.vram_gb ?? null) : (gpu?.vram_gb ?? null));
+  // Hardware set before the idle prefetch finished: load it now
+  $effect(() => {
+    if (vram != null && !HomeResults) loadHomeResults().then((c) => (HomeResults = c));
+  });
+
+  let hwSummary = $derived(hardwareSummary({ gpu, memGb, vram, quantity: gpuQuantity, systemRamGB }));
+  let hwName = $derived(vram != null ? hardwareShortName({ gpu, memGb, vram }) : null);
+  let linkQuery = $derived(hardwareQuery({ gpu, memIdx, manualVram }));
 
   // Initial values passed to GpuInput (constant after parse, no need for $state)
   const initialGpuId = urlParams.gpuId;
@@ -152,6 +176,18 @@
   const initialFeatures = urlParams.features;
   const initialSystemRam = urlParams.systemRam;
   const initialGpuQuantity = urlParams.gpuQuantity;
+
+  // The hardware the page opened with (a shared link); results_seen reports
+  // whether the visitor is still looking at it
+  const hardwareKey = (g, m, v, q) => [g, m, v, q].join('|');
+  const initialHardware = urlParams.gpuId || urlParams.manualVram
+    ? hardwareKey(urlParams.gpuId, urlParams.memIdx, urlParams.manualVram, urlParams.gpuQuantity)
+    : null;
+  let hardwareFromUrl = $state(initialHardware != null);
+
+  function onResultsSeen(fitsCount) {
+    trackResultsSeen({ vramGb: vram, gpuId: gpuId || null, fromUrl: hardwareFromUrl, fitsCount, device: deviceClass() });
+  }
 
   function updateUrl(overrides = {}) {
     if (!browser) return;
@@ -169,6 +205,11 @@
   function onStateChange(state) {
     if (!browser) return;
     gpuId = state.gpuId || '';
+    memIdx = state.memIdx ?? '';
+    manualVram = state.manualVram || '';
+    gpuQuantity = Number(state.gpuQuantity) || 1;
+    hardwareFromUrl = initialHardware != null
+      && hardwareKey(state.gpuId || '', String(state.memIdx ?? ''), state.manualVram || '', state.gpuQuantity || '1') === initialHardware;
     updateUrl({
       gpu: state.gpuId || null,
       mem: memParam(gpus.find((g) => g.id === state.gpuId), state.memIdx),
@@ -192,6 +233,15 @@
     }
   });
 
+  // On a phone the results start below the form: after a GPU (or memory size)
+  // is picked, bring the answer into view
+  async function onHardwarePicked() {
+    if (deviceClass() !== 'mobile') return;
+    await tick();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('results')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function onSortChange() {
     if (!browser) return;
     const url = new URL(window.location.href);
@@ -205,6 +255,10 @@
 <svelte:head>
   <title>{homeTitle()}</title>
   <meta name="description" content={description} />
+
+  <!-- Before first paint: a link that already sets the hardware (?gpu= or ?vram=)
+       opens with the form folded into a one-line summary on phones (GpuInput) -->
+  {@html `<script>if(/[?&](gpu|vram)=[^&]/.test(location.search))document.documentElement.classList.add('hw-preset')</script>`}
 
   <!-- Shared links carry ?gpu=… state; they are all the same page to search engines -->
   <link rel="canonical" href="https://whatmodelscanirun.com/" />
@@ -254,16 +308,26 @@
     {initialFeatures}
     {initialSystemRam}
     {initialGpuQuantity}
+    presetFromUrl={initialHardware != null && initialHw.vram != null}
+    {hwSummary}
     onstatechange={onStateChange}
+    onhardwarepicked={onHardwarePicked}
   />
 
-  <section class="results-section">
+  <section class="results-section" id="results">
     <h2>Results</h2>
-    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange}>
-      {#snippet beforeNoFit()}
-        <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" />
-      {/snippet}
-    </ModelResults>
+    {#if vram == null}
+      <section class="empty">
+        <p>Select a GPU or enter your VRAM to see which models you can run.</p>
+      </section>
+    {:else if HomeResults}
+      <HomeResults {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
+    {:else}
+      <!-- Hardware is set and the results chunk is on its way. GpuInput drops
+           html.hw-preset on mount, so this keeps the answer's room reserved
+           until it renders -->
+      <p class="empty pending" role="status">Working out what runs on your hardware…</p>
+    {/if}
   </section>
 
 </div>
@@ -273,6 +337,30 @@
     display: flex;
     flex-direction: column;
     gap: 2rem;
+  }
+
+  .results-section {
+    scroll-margin-top: 0.5rem;
+  }
+
+  /* Opened from a shared link: reserve the answer's room before it renders, so
+     nothing below it (the footer) jumps when the results arrive. Before
+     hydration the head script's class does it; after, the pending placeholder */
+  :global(html.hw-preset) .results-section {
+    min-height: 100vh;
+  }
+
+  .pending {
+    min-height: 100vh;
+  }
+
+  .empty {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 
   h2 {

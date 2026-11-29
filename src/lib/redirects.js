@@ -6,7 +6,7 @@
  * targets are in it. Pure functions, shared by the stub routes and the tests.
  */
 
-import { SITE_URL } from './pages.js';
+import { SITE_URL } from './site.js';
 
 /** The primer's sections that took in /data/ and /about. */
 export const PRIMER_DATA_PATH = '/primer#data';

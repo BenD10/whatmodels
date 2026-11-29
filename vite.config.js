@@ -3,14 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import svelteConfig from './svelte.config.js';
-import { resultModels } from './src/lib/projections.js';
+import { homeModels, packColumns } from './src/lib/projections.js';
 
 const MODELS_JSON = fileURLToPath(new URL('./src/lib/data/models.json', import.meta.url));
 
 /**
- * `virtual:result-models`: models.json cut to RESULT_MODEL_FIELDS
+ * `virtual:result-models`: models.json cut to HOME_MODEL_FIELDS
  * ($lib/projections.js) when the bundle is built, for the home tool, which
- * needs every model in the browser but not their notes, repos or IDs.
+ * needs every model in the browser but not their notes.
  */
 function resultModelsModule() {
   const id = 'virtual:result-models';
@@ -23,9 +23,11 @@ function resultModelsModule() {
     load(source) {
       if (source !== resolved) return;
       this.addWatchFile(MODELS_JSON);
-      const rows = resultModels(JSON.parse(readFileSync(MODELS_JSON, 'utf8')));
-      // JSON.parse of a string literal parses faster than the same object literal
-      return `export default JSON.parse(${JSON.stringify(JSON.stringify(rows))});`;
+      const packed = packColumns(homeModels(JSON.parse(readFileSync(MODELS_JSON, 'utf8'))));
+      // Column by column (smaller gzipped), unpacked once on load. JSON.parse of
+      // a string literal parses faster than the same object literal.
+      return `import { unpackColumns } from '$lib/projections.js';
+export default unpackColumns(JSON.parse(${JSON.stringify(JSON.stringify(packed))}));`;
     },
   };
 }

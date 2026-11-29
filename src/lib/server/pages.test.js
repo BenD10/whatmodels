@@ -1,37 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import {
-  slugify,
-  modelPages,
-  gpuShortName,
-  indefiniteArticle,
-  gpuVramLabel,
-  toolQuery,
-  memOptionIndex,
-  memParam,
-  jsonLdScript,
-  DATA_UPDATED,
-  monthYearLabel,
-  sitemapEntries,
-  largestGpuMemory,
-  quotedContextK,
-  modelDescription,
-  sizeLabel,
-  MAX_DESCRIPTION_CHARS,
-  firstThatFits,
-  VRAM_TIERS,
-  tierSlug,
-  tierPath,
-  parseTierSlug,
-  gpuPageFacts,
-  gpuDescription,
-  modelPageFacts,
-  modelItemListLd,
-  ITEM_LIST_LIMIT,
-  SITE_URL,
-} from './pages.js';
-import { bucketModels, gpuConfigs, gpusForModel, groupByBestStatus, groupVariants, topModelsByScore } from './calculations.js';
-import gpusData from './data/gpus.json';
-import modelsData from './data/models.json';
+import { modelPages, sitemapEntries, largestGpuMemory, quotedContextK, modelDescription, gpuPageFacts, gpuDescription, modelPageFacts, modelItemListLd } from './pages.js';
+import { slugify, gpuShortName, indefiniteArticle, gpuVramLabel, toolQuery, memOptionIndex, memParam, jsonLdScript, DATA_UPDATED, monthYearLabel, sizeLabel, MAX_DESCRIPTION_CHARS, firstThatFits, VRAM_TIERS, tierSlug, tierPath, parseTierSlug, ITEM_LIST_LIMIT, SITE_URL } from '../site.js';
+import { bucketModels, gpuConfigs, gpusForModel, groupByBestStatus, groupVariants, topModelsByScore } from '../calculations.js';
+import gpusData from '../data/gpus.json';
+import modelsData from '../data/models.json';
 
 describe('slugify', () => {
   it('lowercases and collapses punctuation', () => {

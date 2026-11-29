@@ -1,4 +1,4 @@
-import { RELEASE_NOTES_PATH } from '$lib/pages.js';
+import { RELEASE_NOTES_PATH } from '$lib/site.js';
 
 // "What's new" moved to the release notes on /models; /new/ is a stub to them.
 // Still written as new/index.html (served at /new/), beside the new/<date> stubs.

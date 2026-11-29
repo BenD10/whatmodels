@@ -5,7 +5,7 @@
   // for anyone whose browser doesn't follow it. No noindex: it would clash with
   // the canonical. Routes using it set `csr = false`, so the stub ships no JS.
   import { base } from '$app/paths';
-  import { SITE_NAME } from '$lib/pages.js';
+  import { SITE_NAME } from '$lib/site.js';
   import { redirectCanonical } from '$lib/redirects.js';
 
   /** @type {{ to: string, label: string }} to: site path with optional query and #anchor; label: what it is now called */

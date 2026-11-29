@@ -1,31 +1,33 @@
 <script>
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
-  import { TIGHT_FIT_CONTEXT_K, calcVramForContext, contextLabel, tokLabel } from '$lib/calculations.js';
-  import { fitOnHardware, hardwareParams, hardwareToolQuery } from '$lib/yourHardware.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
+  import { hardwareParams, hardwareToolQuery } from '$lib/hardware.js';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
   import RunCommand from '$lib/components/RunCommand.svelte';
   import { trackRunCommandCopied } from '$lib/analytics.js';
-  import { modelCard, modelOgPath } from '$lib/og.js';
+  import { modelOgPath } from '$lib/og.js';
   import { runCommands } from '$lib/runCommands.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, jsonLdScript, modelDescription, quotedContextK } from '$lib/pages.js';
-  import { modelPageHeading, modelPageTitle } from '$lib/titles.js';
+  import { SITE_NAME, SITE_URL, jsonLdScript } from '$lib/site.js';
 
-  // From +page.server.js: the model's variants, which GPUs run it (modelPageFacts) and the cheapest to buy
+  // From +page.server.js (modelPageData): the model's variants with their VRAM
+  // at each context, which GPUs run it (modelPageFacts), the cheapest to buy,
+  // and <head> (modelPageHead)
   let { data } = $props();
 
   const FEATURE_LABELS = { vision: 'Vision', reasoning: 'Reasoning', tool_use: 'Tool use' };
-  const MID_CONTEXT_K = 32;
+  // TIGHT_FIT_CONTEXT_K, the table's middle column and quotedContextK(), in K tokens
+  let { tightK, midK, quotedK } = $derived(data.contexts);
 
   let model = $derived(data.model);
   let variants = $derived(model.variants); // smallest weights first
   let smallest = $derived(variants[0]);
   let isMoe = $derived(variants.some((v) => v.active_weight_gb != null));
   // Short-context models (Gemma 2: 8K) skip columns past their trained context
-  let showTightContext = $derived(model.max_context_k > TIGHT_FIT_CONTEXT_K);
-  let showMidContext = $derived(model.max_context_k > MID_CONTEXT_K);
-  let shortContext = $derived(model.max_context_k < TIGHT_FIT_CONTEXT_K);
+  let showTightContext = $derived(model.max_context_k > tightK);
+  let showMidContext = $derived(model.max_context_k > midK);
+  let shortContext = $derived(model.max_context_k < tightK);
   let largest = $derived(data.largest);
   let gpuCount = $derived(data.gpuCount);
   // Quantizations with a verified Hugging Face source get copy-paste run commands
@@ -36,7 +38,8 @@
   // "On your GPU": links from the tool carry ?gpu= (with mem/qty) or ?vram=.
   // Prerendering has no query string, so this runs in the browser. A GPU's
   // specs come from the public dataset file, fetched only when a link names
-  // one, so the page itself carries no GPU table.
+  // one, so the page itself carries no GPU table; the fit maths
+  // ($lib/yourHardware.js) loads alongside it, only then too.
   let hardware = $state.raw(null);
   let onYours = $state.raw(null);
   let gpuTable = null;
@@ -44,66 +47,36 @@
     const hw = to ? hardwareParams(to.url.searchParams) : null;
     hardware = hw;
     onYours = null;
-    if (hw?.gpuId && !gpuTable) {
+    if (!hw) {
+      document.documentElement.classList.remove('has-hardware');
+      return;
+    }
+    // Both requests in flight at once; a failed one leaves nothing to show
+    const maths = import('$lib/yourHardware.js').catch(() => null);
+    if (hw.gpuId && !gpuTable) {
       try {
         gpuTable = (await (await fetch(`${base}/data/gpus.json`)).json()).gpus;
       } catch {
         gpuTable = null;
       }
-      if (hardware !== hw) return; // navigated again meanwhile
     }
-    onYours = fitOnHardware(model, hw, gpuTable);
+    const fit = await maths;
+    if (hardware !== hw) return; // navigated again meanwhile
+    onYours = fit ? fit.fitOnHardware(model, hw, gpuTable) : null;
     if (!onYours) hardware = null;
     // Nothing to show (no or unknown hardware, failed fetch): give the reserved space back
     if (!onYours) document.documentElement.classList.remove('has-hardware');
   });
 
   // Shared with the preview image, so the two never disagree
-  let facts = $derived(data.facts);
-  let runners = $derived(facts.runners);
-  let runnersWell = $derived(facts.runnersWell);
-  let cheapest = $derived(facts.cheapest);
+  // The intro's counts and the GPUs it names (modelPageData); the GPU list, grouped
+  let { runnerCount, runsWellCount, cheapest, smallestRunner } = $derived(data.facts);
+  let gpuGroups = $derived(data.gpuGroups);
   let cheapestToBuy = $derived(data.cheapestToBuy);
 
-  // Manufacturers in gpus.json order; GPUs within each by memory ascending
-  let byManufacturer = $derived.by(() => {
-    const groups = new Map();
-    for (const r of runners) {
-      if (!groups.has(r.gpu.manufacturer)) groups.set(r.gpu.manufacturer, []);
-      groups.get(r.gpu.manufacturer).push(r);
-    }
-    for (const list of groups.values()) list.sort((a, b) => a.config.vram - b.config.vram || a.gpu.name.localeCompare(b.gpu.name));
-    return [...groups.entries()];
-  });
-
   let path = $derived(`/model/${model.slug}`);
-  // Searchers' wording: "<model> VRAM requirements", "which GPUs can run it"
-  let title = $derived(modelPageHeading(model.name));
-  let docTitle = $derived(modelPageTitle(model.name));
-  let description = $derived(modelDescription(model, facts, { gpuCount }));
-  // Smallest memory that can load it at all (for models every GPU lists as a tight fit)
-  let smallestRunner = $derived(facts.smallestRunner);
-  let ogAlt = $derived(
-    modelCard(model, facts, { gpuCount, minVramGb: calcVramForContext(smallest, quotedContextK(model)) }).alt
-  );
-
-  let jsonLd = $derived({
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebPage',
-        name: title,
-        url: `${SITE_URL}${path}`,
-        description,
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-      },
-      breadcrumbLd([
-        { name: SITE_NAME, path: '/' },
-        { name: 'Models', path: '/models' },
-        { name: model.name, path },
-      ]),
-    ],
-  });
+  // title is also the h1; docTitle the <title>
+  let { title, docTitle, description, ogAlt, jsonLd } = $derived(data.head);
 </script>
 
 <svelte:head>
@@ -153,7 +126,7 @@
           {:else if onYours.status === 'tight'}
             a tight fit at {onYours.quantization}: {contextLabel(onYours.maxCtxK)} context{#if onYours.tokPerSec != null}, {tokLabel(onYours.tokPerSec)}{/if}.
           {:else}
-            doesn't fit in {onYours.vram} GB; it needs {onYours.needGb.toFixed(1)} GB for {contextLabel(quotedContextK(model))} context.
+            doesn't fit in {onYours.vram} GB; it needs {onYours.needGb.toFixed(1)} GB for {contextLabel(quotedK)} context.
           {/if}
           <a href="{base}/{hardwareToolQuery(hardware)}">Back to the tool</a>
         </p>
@@ -161,20 +134,20 @@
     </div>
     <p class="intro">
       {#if cheapest}
-        The smallest GPU memory that runs {model.name} well is <strong>{cheapest.config.vram} GB</strong>
-        ({cheapest.variant.quantization}, e.g. {cheapest.gpu.name}).
-        <strong>{runnersWell.length}</strong> of {gpuCount} GPUs run it well{#if runners.length > runnersWell.length}{' '}and
-          <strong>{runners.length - runnersWell.length}</strong> more are a tight fit{/if}.
-      {:else if runners.length > 0 && shortContext}
-        <strong>{runners.length}</strong> of {gpuCount} GPUs can run {model.name}, from <strong>{smallestRunner.config.vram} GB</strong>
-        ({smallestRunner.variant.quantization}, e.g. {smallestRunner.gpu.name}). Its trained context is only
-        {contextLabel(model.max_context_k)}, under the {contextLabel(TIGHT_FIT_CONTEXT_K)} we count as comfortable, so every GPU is listed as a tight fit.
-      {:else if runners.length > 0}
-        No single GPU in our database runs {model.name} with {contextLabel(TIGHT_FIT_CONTEXT_K)} or more context;
-        <strong>{runners.length}</strong> can load it with less, from <strong>{smallestRunner.config.vram} GB</strong> (e.g. {smallestRunner.gpu.name}).
+        The smallest GPU memory that runs {model.name} well is <strong>{cheapest.vram} GB</strong>
+        ({cheapest.quantization}, e.g. {cheapest.gpuName}).
+        <strong>{runsWellCount}</strong> of {gpuCount} GPUs run it well{#if runnerCount > runsWellCount}{' '}and
+          <strong>{runnerCount - runsWellCount}</strong> more are a tight fit{/if}.
+      {:else if runnerCount > 0 && shortContext}
+        <strong>{runnerCount}</strong> of {gpuCount} GPUs can run {model.name}, from <strong>{smallestRunner.vram} GB</strong>
+        ({smallestRunner.quantization}, e.g. {smallestRunner.gpuName}). Its trained context is only
+        {contextLabel(model.max_context_k)}, under the {contextLabel(tightK)} we count as comfortable, so every GPU is listed as a tight fit.
+      {:else if runnerCount > 0}
+        No single GPU in our database runs {model.name} with {contextLabel(tightK)} or more context;
+        <strong>{runnerCount}</strong> can load it with less, from <strong>{smallestRunner.vram} GB</strong> (e.g. {smallestRunner.gpuName}).
       {:else}
-        {model.name} needs at least <strong>{calcVramForContext(smallest, quotedContextK(model)).toFixed(1)} GB</strong>
-        ({smallest.quantization}, {contextLabel(quotedContextK(model))} context), more than any single GPU in our database
+        {model.name} needs at least <strong>{data.minVramGb.toFixed(1)} GB</strong>
+        ({smallest.quantization}, {contextLabel(quotedK)} context), more than any single GPU in our database
         (the largest is {largest.gpu.name} with {largest.vram} GB). Try multiple GPUs or system RAM offloading in the full tool.
       {/if}
       {#if isMoe}
@@ -197,8 +170,8 @@
           <tr>
             <th>Quantization</th>
             <th>Weights</th>
-            {#if showTightContext}<th>{contextLabel(TIGHT_FIT_CONTEXT_K)} context</th>{/if}
-            {#if showMidContext}<th>{contextLabel(MID_CONTEXT_K)} context</th>{/if}
+            {#if showTightContext}<th>{contextLabel(tightK)} context</th>{/if}
+            {#if showMidContext}<th>{contextLabel(midK)} context</th>{/if}
             <th>Full {contextLabel(model.max_context_k)}</th>
           </tr>
         </thead>
@@ -207,9 +180,9 @@
             <tr>
               <td><span class="badge quant">{v.quantization}</span></td>
               <td>{v.weight_gb.toFixed(1)} GB</td>
-              {#if showTightContext}<td><strong>{calcVramForContext(v, TIGHT_FIT_CONTEXT_K).toFixed(1)} GB</strong></td>{/if}
-              {#if showMidContext}<td>{calcVramForContext(v, MID_CONTEXT_K).toFixed(1)} GB</td>{/if}
-              <td>{#if showTightContext}{calcVramForContext(v, v.max_context_k).toFixed(1)} GB{:else}<strong>{calcVramForContext(v, v.max_context_k).toFixed(1)} GB</strong>{/if}</td>
+              {#if showTightContext}<td><strong>{v.vramGb.tight.toFixed(1)} GB</strong></td>{/if}
+              {#if showMidContext}<td>{v.vramGb.mid.toFixed(1)} GB</td>{/if}
+              <td>{#if showTightContext}{v.vramGb.max.toFixed(1)} GB{:else}<strong>{v.vramGb.max.toFixed(1)} GB</strong>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -237,7 +210,7 @@
               label={c.label}
               command={c.command}
               context={variant.quantization}
-              oncopy={() => trackRunCommandCopied(variant.id, c.tool)}
+              oncopy={() => trackRunCommandCopied(variant.id, c.tool, 'model')}
             />
           {/each}
           {#if run.sharded}
@@ -253,7 +226,7 @@
       <h2>Cheapest GPUs that can run {model.name}</h2>
       <p class="note">
         Lowest launch MSRP among GPUs that run its smallest quantization ({smallest.quantization}) well, with at least
-        {contextLabel(TIGHT_FIT_CONTEXT_K)} context.
+        {contextLabel(tightK)} context.
       </p>
       <CheapestGpus picks={cheapestToBuy} pageType="model" placement="model_cheapest" />
     </section>
@@ -261,21 +234,21 @@
 
   <section>
     <h2>GPUs that can run {model.name}</h2>
-    {#if runners.length === 0}
+    {#if runnerCount === 0}
       <p class="note">None on its own: it needs more memory than the largest single GPU here ({largest.vram} GB). <a href="{base}/">Open the tool</a> to try multiple GPUs or system RAM offloading.</p>
     {:else}
       <p class="note">Best quantization that fits on each GPU, with the context and speed it gets. For chips with several memory sizes, the smallest that works is shown.</p>
-      {#each byManufacturer as [manufacturer, list]}
+      {#each gpuGroups as { manufacturer, gpus }}
         <h3>{manufacturer}</h3>
         <ul class="gpu-list">
-          {#each list as r}
-            <li class:tight={r.status === 'tight'}>
-              <a href="{base}/gpu/{r.gpu.id}" class="gpu-name">{gpuShortName(r.gpu)}</a>
-              <span class="gpu-mem">{r.config.vram} GB</span>
-              <span class="badge quant">{r.variant.quantization}</span>
+          {#each gpus as g}
+            <li class:tight={g.tight}>
+              <a href="{base}/gpu/{g.id}" class="gpu-name">{g.name}</a>
+              <span class="gpu-mem">{g.vram} GB</span>
+              <span class="badge quant">{g.quantization}</span>
               <span class="gpu-stats">
-                {r.variant.maxCtxK > 0 ? contextLabel(r.variant.maxCtxK) : '—'} context{#if r.variant.tokPerSec != null}{' '}· {tokLabel(r.variant.tokPerSec)}{/if}
-                {#if r.status === 'tight'}<span class="tight-label">tight fit</span>{/if}
+                {g.maxCtxK > 0 ? contextLabel(g.maxCtxK) : '—'} context{#if g.tokPerSec != null}{' '}· {tokLabel(g.tokPerSec)}{/if}
+                {#if g.tight}<span class="tight-label">tight fit</span>{/if}
               </span>
             </li>
           {/each}

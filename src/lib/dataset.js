@@ -8,7 +8,7 @@
  * removing a field, or changing a field's unit or meaning, bumps it.
  */
 
-import { DATA_UPDATED, SITE_NAME, SITE_URL, modelSlug } from './pages.js';
+import { DATA_UPDATED, SITE_NAME, SITE_URL, modelSlug } from './site.js';
 
 export const SCHEMA_VERSION = 1;
 export const DATASET_LICENSE = 'MIT';
@@ -38,6 +38,7 @@ export const MODEL_FIELDS = [
   'layers',
   'features',
   'mmlu_score',
+  'mmlu_kind',
   'swe_bench_score',
   'notes',
 ];

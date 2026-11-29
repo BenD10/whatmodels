@@ -1,7 +1,7 @@
 import gpus from '$lib/data/gpus.json';
 import allModels from '$lib/data/models.json';
-import { siteCard } from '$lib/og.js';
-import { modelPages } from '$lib/pages.js';
+import { siteCard } from '$lib/server/og/cards.js';
+import { modelPages } from '$lib/server/pages.js';
 import { pngResponse } from '$lib/server/og/render.js';
 
 export const prerender = true;

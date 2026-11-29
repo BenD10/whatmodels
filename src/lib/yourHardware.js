@@ -1,44 +1,13 @@
 /**
- * "On your GPU" on a model page: the hardware the visitor came from (the
- * tool's own URL params, carried on its model links) and how this model runs
- * on it. Pure functions over the calculations.js maths; the model page calls
- * them in the browser, since prerendered pages can't see the query string.
- *
- * Params, as the tool reads them: `gpu` (a gpus.json id), `mem` (a unified
- * chip's memory in GB, or a legacy option index), `qty` (1-8 identical GPUs),
- * and `vram` (GB, typed in by hand; no bandwidth, so no speed).
+ * "On your GPU" on a model page: how this model runs on the hardware the
+ * visitor came from (hardwareParams() in hardware.js reads it from the URL).
+ * A pure function over the calculations.js maths. The model page imports this
+ * module only when the link names hardware, so the maths isn't in its first
+ * download.
  */
 
 import { bestVariantFor, calcMultiGpuResources, calcVramForContext, gpuConfigs, TIGHT_FIT_CONTEXT_K } from './calculations.js';
-import { gpuShortName, memOptionIndex } from './pages.js';
-
-/**
- * What the URL asks for, validated like the tool does. `gpu` wins over `vram`.
- * @param {URLSearchParams} params
- * @returns {{ gpuId: string, mem: string|null, qty: number }|{ vram: number }|null}
- */
-export function hardwareParams(params) {
-  const qtyRaw = Number(params.get('qty') ?? '1');
-  const qty = Number.isInteger(qtyRaw) && qtyRaw >= 1 && qtyRaw <= 8 ? qtyRaw : 1;
-  const gpuId = params.get('gpu');
-  if (gpuId) return { gpuId, mem: params.get('mem'), qty };
-  const vram = parseFloat(params.get('vram') ?? '');
-  if (Number.isFinite(vram) && vram > 0 && vram <= 1000) return { vram };
-  return null;
-}
-
-/** Query string that opens the tool on the same hardware. */
-export function hardwareToolQuery(hw) {
-  const params = new URLSearchParams();
-  if (hw.gpuId) {
-    params.set('gpu', hw.gpuId);
-    if (hw.mem != null && hw.mem !== '') params.set('mem', hw.mem);
-    if (hw.qty > 1) params.set('qty', String(hw.qty));
-  } else {
-    params.set('vram', String(hw.vram));
-  }
-  return `?${params}`;
-}
+import { gpuShortName, memOptionIndex } from './site.js';
 
 /**
  * How a model runs on the visitor's hardware.
@@ -48,7 +17,7 @@ export function hardwareToolQuery(hw) {
  * on the model page's GPU list.
  *
  * @param {object} model  Model page entry: name, features, variants (weight_gb, kv_per_1k_gb, max_context_k, active_weight_gb, quantization)
- * @param {ReturnType<typeof hardwareParams>} hw
+ * @param {ReturnType<typeof import('./hardware.js').hardwareParams>} hw
  * @param {Array|null} gpus  gpus.json rows (the dataset file's shape works too); needed only for `gpu`
  * @returns {null|{ label: string, vram: number, status: 'fits'|'tight'|'noFit', quantization?: string, maxCtxK?: number, tokPerSec?: number|null, needGb?: number }}
  *   null when the GPU id is unknown. needGb (noFit only): the smallest

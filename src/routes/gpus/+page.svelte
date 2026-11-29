@@ -1,6 +1,6 @@
 <script>
   import { base } from '$app/paths';
-  import { SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, jsonLdScript } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, jsonLdScript } from '$lib/site.js';
   import { gpusIndexDescription, gpusIndexHeading, withSiteName } from '$lib/titles.js';
   import OgImage from '$lib/components/OgImage.svelte';
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import models from './models.json';
 import gpus from './gpus.json';
 import releases from './releases.json';
-import { DATA_UPDATED } from '../pages.js';
+import { DATA_UPDATED } from '../site.js';
 
 // ---------------------------------------------------------------------------
 // Allowed values
@@ -67,6 +67,11 @@ describe('models.json', () => {
         expect(model.mmlu_score).toBeGreaterThanOrEqual(0);
         expect(model.mmlu_score).toBeLessThanOrEqual(100);
       }
+    });
+
+    it('has mmlu_kind: pro, original or unknown with a score, null without one', () => {
+      if (model.mmlu_score == null) expect(model.mmlu_kind).toBeNull();
+      else expect(['pro', 'original', 'unknown']).toContain(model.mmlu_kind);
     });
 
     it('has swe_bench_score that is null, undefined, or a number 0–100', () => {
@@ -152,6 +157,14 @@ describe('models.json', () => {
       '%s variants share the same mmlu_score',
       (_name, variants) => {
         const values = new Set(variants.map((m) => m.mmlu_score));
+        expect(values.size).toBe(1);
+      },
+    );
+
+    it.each(Object.entries(byName))(
+      '%s variants share the same mmlu_kind',
+      (_name, variants) => {
+        const values = new Set(variants.map((m) => m.mmlu_kind));
         expect(values.size).toBe(1);
       },
     );

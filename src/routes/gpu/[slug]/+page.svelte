@@ -1,17 +1,18 @@
 <script>
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
-  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, contextLabel, gpuConfigs, isAppleUltra, summarizeResults, tokLabel, topModelsByScore } from '$lib/calculations.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, toolQuery } from '$lib/pages.js';
-  import { gpuCard, gpuOgPath } from '$lib/og.js';
+  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, gpuConfigs, isAppleUltra, summarizeResults, topModelsByScore } from '$lib/calculations.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
+  import { SITE_NAME, SITE_URL, gpuShortName, jsonLdScript, memOptionIndex, modelSlug, toolQuery } from '$lib/site.js';
+  import { gpuOgPath } from '$lib/og.js';
   import { tierTarget } from '$lib/redirects.js';
   import ModelResults from '$lib/components/ModelResults.svelte';
-  import NotifySignup from '$lib/components/NotifySignup.svelte';
   import AmazonButton from '$lib/components/AmazonButton.svelte';
   import AffiliateDisclosure from '$lib/components/AffiliateDisclosure.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
 
-  // From +page.server.js: the GPU, model rows for the results, and the facts that don't depend on the memory option
+  // From +page.server.js: the GPU, model rows for the results, and what doesn't
+  // depend on the memory option, <head> included (gpuPageHead)
   let { data } = $props();
 
   let gpu = $derived(data.gpu);
@@ -41,32 +42,8 @@
   let bestCoding = $derived(topModelsByScore(results.fits, 'swe_bench_score'));
 
   let path = $derived(`/gpu/${gpu.id}`);
-  let title = $derived(`What AI models can ${indefiniteArticle(shortName)} ${shortName} (${gpuVramLabel(gpu)}) run?`);
-
-  // Meta description and preview image use the prerendered (largest) config so they are stable
-  let pageFacts = $derived(data.pageFacts);
-  let description = $derived(gpuDescription(gpu, pageFacts));
-  let ogAlt = $derived(gpuCard(gpu, pageFacts).alt);
-
-  let jsonLd = $derived({
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebPage',
-        name: title,
-        url: `${SITE_URL}${path}`,
-        description,
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-      },
-      breadcrumbLd([
-        { name: SITE_NAME, path: '/' },
-        { name: 'GPUs', path: '/gpus' },
-        { name: gpu.name, path },
-      ]),
-      // Same results and order as the page's "runs well" list (MMLU-Pro, best first); omitted when nothing runs well
-      modelItemListLd(`Best local AI models for the ${shortName}${configs.length > 1 ? ` (${config.vram} GB)` : ''}`, results.fits),
-    ].filter(Boolean),
-  });
+  // Title, description, preview alt text and JSON-LD for the prerendered (largest) config
+  let { title, description, ogAlt, jsonLd } = $derived(data.head);
 </script>
 
 <svelte:head>
@@ -187,7 +164,10 @@
     <h2 class="section-title">Every model on the {shortName}{#if configs.length > 1}{' '}({config.vram} GB){/if}</h2>
     <ModelResults {models} gpus={data.upgradeGpus} vram={config.vram} bandwidth={config.bandwidth} bind:sortBy showTopPicks={false} pageType="gpu">
       {#snippet beforeNoFit()}
-        <NotifySignup vram={config.vram} gpuId={gpu.id} gpuName={shortName} pageType="gpu" />
+        <!-- Below the results: its code loads on demand -->
+        {#await import('$lib/components/NotifySignup.svelte') then { default: NotifySignup }}
+          <NotifySignup vram={config.vram} gpuId={gpu.id} gpuName={shortName} pageType="gpu" />
+        {/await}
       {/snippet}
     </ModelResults>
   </section>

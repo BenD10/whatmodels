@@ -2,56 +2,24 @@
   import { base } from '$app/paths';
   import OgImage from '$lib/components/OgImage.svelte';
   import { AFFILIATE_DISCLOSURE } from '$lib/affiliate.js';
-  import { DATA_UPDATED, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, jsonLdScript } from '$lib/pages.js';
-  import { DATASET_DOCS_PATH, DATASET_PATHS, SCHEMA_VERSION, datasetLd } from '$lib/dataset.js';
-  import { FEED_PATH } from '$lib/releases.js';
+  import { CONTACT_EMAIL, DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_NAME, SITE_REPO as REPO, SITE_URL, jsonLdScript } from '$lib/site.js';
+  import { DATASET_DOCS_PATH, DATASET_PATHS, SCHEMA_VERSION } from '$lib/dataset.js';
   import { PRIMER_DESCRIPTION, PRIMER_HEADING, withSiteName } from '$lib/titles.js';
 
   // "How it works": the primer, how the numbers are made, the open dataset
   // (once /data/) and the About page (once /about), which are stubs to #data and #about
 
-  // From +page.server.js: the dataset's row counts only, not the dataset
+  // From +page.server.js: the dataset's row counts (not the dataset) and the
+  // page's JSON-LD (primerPageData)
   let { data } = $props();
-  let { modelRows, modelCount, gpuCount } = $derived(data);
+  let { modelRows, modelCount, gpuCount, jsonLd } = $derived(data);
 
   const path = '/primer';
-  const REPO = 'https://github.com/BenD10/whatmodels';
   const ISSUES = `${REPO}/issues`;
   const CALIBRATION = `${REPO}/blob/main/docs/speed-calibration.md`;
   const README_SPEED = `${REPO}#4-estimated-generation-speed`;
-  // Already public on /privacy. The maintainer is named only by their GitHub handle.
-  const CONTACT_EMAIL = 'hello@whatmodelscanirun.com';
 
   const modelsUrl = `${SITE_URL}${DATASET_PATHS.models}`;
-
-  let datasetDescription = $derived(
-    `Open JSON dataset of GGUF weight sizes, KV cache per 1K tokens, context limits and benchmarks for ${modelCount} local LLMs (${modelRows} quantizations), plus VRAM and bandwidth for ${gpuCount} GPUs. MIT licensed.`
-  );
-
-  // Only facts the repo already states: no address, founder or founding date
-  let jsonLd = $derived({
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebPage',
-        name: PRIMER_HEADING,
-        url: `${SITE_URL}${path}`,
-        description: PRIMER_DESCRIPTION,
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-        about: { '@id': `${SITE_URL}/#organization` },
-      },
-      {
-        '@type': 'Organization',
-        '@id': `${SITE_URL}/#organization`,
-        name: SITE_NAME,
-        url: SITE_URL,
-        logo: `${SITE_URL}/logo.png`,
-        email: CONTACT_EMAIL,
-        sameAs: [REPO],
-      },
-      datasetLd({ name: 'What Models Can I Run? LLM memory dataset', description: datasetDescription, modelCount: modelRows, gpuCount }),
-    ],
-  });
 
   const modelFields = [
     ['id', 'string', 'Stable row id, one per model per quantization (e.g. llama-3.1-8b-q4). Never reused for a different row.'],
@@ -67,7 +35,8 @@
     ['max_context_k', 'number', 'Trained context length in units of 1,024 tokens (128 = 131,072 tokens).'],
     ['layers', 'number', 'Total transformer layers, of every kind. Used to estimate partial offload to system RAM.'],
     ['features', 'string[]', 'Sorted subset of vision, reasoning, tool_use. Identical across a model’s quantizations.'],
-    ['mmlu_score', 'number | null', 'MMLU-Pro (%) for current entries; some early rows carry original MMLU. null when not published.'],
+    ['mmlu_score', 'number | null', 'MMLU-Pro (%) for current entries; some early rows carry original MMLU (see mmlu_kind). null when not published.'],
+    ['mmlu_kind', 'string | null', 'Which benchmark mmlu_score is: pro (MMLU-Pro), original (plain MMLU, which scores 10–20 points higher), or unknown (no traceable source). null when mmlu_score is null. Compare scores of the same kind only.'],
     ['swe_bench_score', 'number | null', 'SWE-bench Verified (%). null when not published. Never SWE-bench Pro or other variants.'],
     ['notes', 'string', 'Free-text architecture and sourcing notes. For people, not parsers: wording changes between releases.'],
   ];

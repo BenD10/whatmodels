@@ -79,7 +79,42 @@ export function trackAffiliateClick(gpuId, pageType, placement, marketplace) {
   capture('affiliate_click', { gpu_id: gpuId, page_type: pageType, placement, marketplace });
 }
 
-/** A run command copied from a model page; `tool` is 'ollama' or 'llama.cpp'. */
-export function trackRunCommandCopied(modelId, tool) {
-  capture('run_command_copied', { model_id: modelId, tool });
+/**
+ * A run command copied. `tool` is 'ollama' or 'llama.cpp'; `pageType` says
+ * where ('model' or 'home'), so copies made in the tool can be told apart from
+ * copies made on model pages; `placement` narrows it down on home
+ * ('top_pick' or 'result_row').
+ */
+export function trackRunCommandCopied(modelId, tool, pageType, placement) {
+  const props = { model_id: modelId, tool, page_type: pageType };
+  if (placement) props.placement = placement;
+  capture('run_command_copied', props);
+}
+
+/** Device class for analytics: the site's mobile breakpoint (600px), as in the CSS. */
+export function deviceClass() {
+  if (typeof window === 'undefined' || !window.matchMedia) return null;
+  return window.matchMedia('(max-width: 600px)').matches ? 'mobile' : 'desktop';
+}
+
+/**
+ * The home tool's answer was on screen: fired once per page view, the first
+ * time the results (top pick or first group) are at least half visible.
+ * Measures how many visits get as far as seeing an answer.
+ *
+ * @param {{ vramGb: number, gpuId: string|null, fromUrl: boolean, fitsCount: number, device: string|null }} p
+ *   gpuId is null for manually entered VRAM; fromUrl is true when the hardware
+ *   came in with the page's URL (a shared link) and wasn't changed since.
+ */
+export function trackResultsSeen({ vramGb, gpuId, fromUrl, fitsCount, device }) {
+  if (firedThisPageView.has('results_seen')) return;
+  firedThisPageView.add('results_seen');
+  capture('results_seen', {
+    vram_gb: vramGb,
+    gpu_id: gpuId ?? null,
+    hardware: gpuId ? 'gpu' : 'manual',
+    from_url: fromUrl,
+    fits_count: fitsCount,
+    device,
+  });
 }

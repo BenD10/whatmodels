@@ -11,7 +11,8 @@ import {
   datasetLd,
   datasetModels,
 } from './dataset.js';
-import { DATA_UPDATED, modelPages } from './pages.js';
+import { modelPages } from './server/pages.js';
+import { DATA_UPDATED } from './site.js';
 
 const dense = {
   id: 'b-model-q4', name: 'B Model 8B', params_b: 8, quantization: 'Q4_K_M', weight_gb: 4.9,

@@ -52,6 +52,7 @@ from model_script_utils import (
     text_config_of,
     RUN_TAGS,
     load_models,
+    mmlu_kind_for,
     plausibility_warnings,
     read_gguf_metadata,
     resolve_gguf_sizes,
@@ -155,7 +156,7 @@ def main() -> None:
     parser.add_argument("--context-k", type=int, default=None, help="Override max context in K")
     parser.add_argument("--kv", type=float, default=None, help="Override kv_per_1k_gb")
     parser.add_argument("--layers", type=int, default=None, help="Override layer count")
-    parser.add_argument("--mmlu", type=float, default=None, help="MMLU score (manual)")
+    parser.add_argument("--mmlu", type=float, default=None, help="MMLU-Pro score (manual; not plain MMLU or MMLU-Redux)")
     parser.add_argument("--swe-bench", type=float, default=None, help="SWE-bench score (manual)")
     parser.add_argument("--features", type=parse_features, default=[], help="Comma-separated features")
     parser.add_argument("--notes", default=None, help="Notes string (architecture + benchmarks)")
@@ -280,6 +281,8 @@ def main() -> None:
             "max_context_k": context_k,
             "layers": layers,
             "mmlu_score": args.mmlu,
+            # --mmlu takes MMLU-Pro only (biz runbook), so a score here is 'pro'
+            "mmlu_kind": mmlu_kind_for(args.mmlu),
             "swe_bench_score": args.swe_bench,
             "features": args.features,
             "notes": f"{notes} GGUF {quant} file size.",

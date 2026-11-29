@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  FEED_PATH,
-  NEW_PATH,
-  RELEASE_NOTES_PATH,
   buildFeed,
   escapeXml,
   feedItemHtml,
@@ -12,17 +9,16 @@ import {
   paramsLabel,
   releaseCountsLabel,
   releaseDateLabel,
-  legacyReleasePath,
-  releasePath,
   releaseView,
   rfc822Date,
   sortReleases,
 } from './releases.js';
-import { calcVramForContext } from './calculations.js';
+import { FEED_PATH, NEW_PATH, RELEASE_NOTES_PATH, legacyReleasePath, releasePath } from '../site.js';
+import { calcVramForContext } from '../calculations.js';
 import { modelPages } from './pages.js';
-import gpusData from './data/gpus.json';
-import modelsData from './data/models.json';
-import releasesData from './data/releases.json';
+import gpusData from '../data/gpus.json';
+import modelsData from '../data/models.json';
+import releasesData from '../data/releases.json';
 
 // Two quantizations of one model, and a GPU
 const models = [

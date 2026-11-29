@@ -1,9 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { TIGHT_FIT_CONTEXT_K, contextLabel } from '$lib/calculations.js';
-  import { SITE_NAME, SITE_URL, jsonLdScript, releasePath } from '$lib/pages.js';
-  import { FEED_PATH, namesList } from '$lib/releases.js';
+  import { FEED_PATH, SITE_NAME, SITE_URL, jsonLdScript, releasePath } from '$lib/site.js';
   import { modelsIndexDescription, modelsIndexHeading, withSiteName } from '$lib/titles.js';
   import OgImage from '$lib/components/OgImage.svelte';
   import ReleaseDetails from '$lib/components/ReleaseDetails.svelte';
@@ -62,11 +60,11 @@
 
 <div class="page">
   <h1>{title}</h1>
-  <p class="intro">How much VRAM does each model need? Pick one to see its file size at each quantization, the smallest GPU that runs it well and its max context. The figure beside each is the minimum VRAM: its smallest quantization with {contextLabel(TIGHT_FIT_CONTEXT_K)} context.</p>
+  <p class="intro">How much VRAM does each model need? Pick one to see its file size at each quantization, the smallest GPU that runs it well and its max context. The figure beside each is the minimum VRAM: its smallest quantization with {data.tightContextLabel} context.</p>
   <p class="whats-new">
     {#if latest.models.length > 0}
       New in the {latest.dateLabel} release:
-      <a href="{base}{releasePath(latest.date)}">{namesList(latest.models.map((m) => m.name))}</a>
+      <a href="{base}{releasePath(latest.date)}">{data.latestNames}</a>
     {:else}
       <!-- A corrections-only release: link it by its title -->
       Latest data release ({latest.dateLabel}):

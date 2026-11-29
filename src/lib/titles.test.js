@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import models from './data/models.json';
 import gpus from './data/gpus.json';
-import { modelPages } from './pages.js';
+import { modelPages } from './server/pages.js';
 import {
   HOME_HEADING,
   MAX_DESCRIPTION_CHARS,
