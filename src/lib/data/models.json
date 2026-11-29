@@ -1540,9 +1540,9 @@
     "name": "SmallThinker 3B",
     "params_b": 3.09,
     "quantization": "Q8_0",
-    "weight_gb": 3.29,
-    "gguf_repo": null,
-    "gguf_shards": null,
+    "weight_gb": 3.37,
+    "gguf_repo": "bartowski/SmallThinker-3B-Preview-GGUF",
+    "gguf_shards": 1,
     "kv_per_1k_gb": 0.034,
     "max_context_k": 32,
     "layers": 36,
@@ -1594,9 +1594,9 @@
     "name": "Ministral 8B",
     "params_b": 8.02,
     "quantization": "Q4_K_M",
-    "weight_gb": 5.07,
-    "gguf_repo": null,
-    "gguf_shards": null,
+    "weight_gb": 4.57,
+    "gguf_repo": "bartowski/Ministral-8B-Instruct-2410-GGUF",
+    "gguf_shards": 1,
     "kv_per_1k_gb": 0.137,
     "max_context_k": 128,
     "layers": 36,
@@ -1861,7 +1861,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "35 layers: 28 sliding-window (512) and 7 full-attention (1 KV head, global head_dim 512). The last 20 layers reuse earlier layers' KV, so 3 full-attention layers hold a growing cache. Multimodal MoE edge model. Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q8_0 file size."
+    "notes": "35 layers: 28 sliding-window (512) and 7 full-attention (1 KV head, global head_dim 512). The last 20 layers reuse earlier layers' KV, so 3 full-attention layers hold a growing cache. Multimodal dense edge model with Per-Layer Embeddings (PLE): 2.3B effective parameters, 5.1B including the per-layer embedding tables, which are lookups rather than compute (not an MoE). Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q8_0 file size."
   },
   {
     "id": "gemma-4-e2b-q4",
@@ -1881,7 +1881,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "35 layers: 28 sliding-window (512) and 7 full-attention (1 KV head, global head_dim 512). The last 20 layers reuse earlier layers' KV, so 3 full-attention layers hold a growing cache. Multimodal MoE edge model. Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q4_K_M file size."
+    "notes": "35 layers: 28 sliding-window (512) and 7 full-attention (1 KV head, global head_dim 512). The last 20 layers reuse earlier layers' KV, so 3 full-attention layers hold a growing cache. Multimodal dense edge model with Per-Layer Embeddings (PLE): 2.3B effective parameters, 5.1B including the per-layer embedding tables, which are lookups rather than compute (not an MoE). Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q4_K_M file size."
   },
   {
     "id": "gemma-4-e4b-q8",
@@ -1901,7 +1901,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "42 layers: 35 sliding-window (512) and 7 full-attention (2 KV heads, global head_dim 512). The last 18 layers reuse earlier layers' KV, so 4 full-attention layers hold a growing cache. Multimodal MoE edge model. Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q8_0 file size."
+    "notes": "42 layers: 35 sliding-window (512) and 7 full-attention (2 KV heads, global head_dim 512). The last 18 layers reuse earlier layers' KV, so 4 full-attention layers hold a growing cache. Multimodal dense edge model with Per-Layer Embeddings (PLE): 4.5B effective parameters, 8B including the per-layer embedding tables, which are lookups rather than compute (not an MoE). Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q8_0 file size."
   },
   {
     "id": "gemma-4-e4b-q4",
@@ -1921,7 +1921,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "42 layers: 35 sliding-window (512) and 7 full-attention (2 KV heads, global head_dim 512). The last 18 layers reuse earlier layers' KV, so 4 full-attention layers hold a growing cache. Multimodal MoE edge model. Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q4_K_M file size."
+    "notes": "42 layers: 35 sliding-window (512) and 7 full-attention (2 KV heads, global head_dim 512). The last 18 layers reuse earlier layers' KV, so 4 full-attention layers hold a growing cache. Multimodal dense edge model with Per-Layer Embeddings (PLE): 4.5B effective parameters, 8B including the per-layer embedding tables, which are lookups rather than compute (not an MoE). Sliding layers hold a small fixed cache, so kv_per_1k_gb counts the full-attention layers only. GGUF Q4_K_M file size."
   },
   {
     "id": "gemma-4-26b-a4b-q8",
@@ -2130,9 +2130,9 @@
     "name": "Qwen3.6 27B",
     "params_b": 27,
     "quantization": "Q8_0",
-    "weight_gb": 28.0,
-    "gguf_repo": null,
-    "gguf_shards": null,
+    "weight_gb": 26.63,
+    "gguf_repo": "unsloth/Qwen3.6-27B-GGUF",
+    "gguf_shards": 1,
     "kv_per_1k_gb": 0.064,
     "max_context_k": 256,
     "layers": 64,
@@ -2143,7 +2143,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "Dense multimodal model. Hybrid architecture: 16 blocks of (3 Gated DeltaNet -> FFN + 1 Gated Attention -> FFN). 64 total layers, only 16 use attention (24 Q heads, 4 KV heads, head_dim 256, RoPE rotation_dim 64). DeltaNet sublayers use 48 V heads, 16 QK heads, head_dim 128. KV estimate covers attention layers; DeltaNet layers use fixed-size recurrent state. Hidden dim 5120, FFN intermediate 17,408, vocab 248,320. Multi-Token Prediction enables speculative decoding. Native 262K context, extensible to ~1M tokens via YaRN. MMLU-Pro 86.2 (MMLU-Redux 93.5), SWE-bench Verified 77.2, Terminal-Bench 2.0 59.3, GPQA Diamond 87.8, AIME 2026 94.1, LiveCodeBench v6 83.9. Apache 2.0. GGUF Q8_0 file size estimate."
+    "notes": "Dense multimodal model. Hybrid architecture: 16 blocks of (3 Gated DeltaNet -> FFN + 1 Gated Attention -> FFN). 64 total layers, only 16 use attention (24 Q heads, 4 KV heads, head_dim 256, RoPE rotation_dim 64). DeltaNet sublayers use 48 V heads, 16 QK heads, head_dim 128. KV estimate covers attention layers; DeltaNet layers use fixed-size recurrent state. Hidden dim 5120, FFN intermediate 17,408, vocab 248,320. Multi-Token Prediction enables speculative decoding. Native 262K context, extensible to ~1M tokens via YaRN. MMLU-Pro 86.2 (MMLU-Redux 93.5), SWE-bench Verified 77.2, Terminal-Bench 2.0 59.3, GPQA Diamond 87.8, AIME 2026 94.1, LiveCodeBench v6 83.9. Apache 2.0. GGUF Q8_0 file size."
   },
   {
     "id": "qwen3.6-27b-q4",
@@ -2163,7 +2163,7 @@
       "tool_use",
       "reasoning"
     ],
-    "notes": "Dense multimodal model. Hybrid architecture: 16 blocks of (3 Gated DeltaNet -> FFN + 1 Gated Attention -> FFN). 64 total layers, only 16 use attention (24 Q heads, 4 KV heads, head_dim 256, RoPE rotation_dim 64). DeltaNet sublayers use 48 V heads, 16 QK heads, head_dim 128. KV estimate covers attention layers; DeltaNet layers use fixed-size recurrent state. Hidden dim 5120, FFN intermediate 17,408, vocab 248,320. Multi-Token Prediction enables speculative decoding. Native 262K context, extensible to ~1M tokens via YaRN. MMLU-Pro 86.2 (MMLU-Redux 93.5), SWE-bench Verified 77.2, Terminal-Bench 2.0 59.3, GPQA Diamond 87.8, AIME 2026 94.1, LiveCodeBench v6 83.9. Apache 2.0. GGUF Q4_K_M file size estimate."
+    "notes": "Dense multimodal model. Hybrid architecture: 16 blocks of (3 Gated DeltaNet -> FFN + 1 Gated Attention -> FFN). 64 total layers, only 16 use attention (24 Q heads, 4 KV heads, head_dim 256, RoPE rotation_dim 64). DeltaNet sublayers use 48 V heads, 16 QK heads, head_dim 128. KV estimate covers attention layers; DeltaNet layers use fixed-size recurrent state. Hidden dim 5120, FFN intermediate 17,408, vocab 248,320. Multi-Token Prediction enables speculative decoding. Native 262K context, extensible to ~1M tokens via YaRN. MMLU-Pro 86.2 (MMLU-Redux 93.5), SWE-bench Verified 77.2, Terminal-Bench 2.0 59.3, GPQA Diamond 87.8, AIME 2026 94.1, LiveCodeBench v6 83.9. Apache 2.0. GGUF Q4_K_M file size."
   },
   {
     "id": "deepseek-r1-0528-q4",
