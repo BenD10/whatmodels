@@ -6,7 +6,7 @@
  */
 
 import { bucketModels, gpuConfigs, summarizeResults, topModelsByScore } from './calculations.js';
-import { DATA_UPDATED, VRAM_TIERS, memParam, monthYearLabel } from './pages.js';
+import { DATA_UPDATED, VRAM_TIERS, firstThatFits, memParam, monthYearLabel } from './pages.js';
 
 /**
  * Every GPU configuration with exactly `size` GB: discrete cards whose
@@ -123,7 +123,7 @@ export function tierTitle(size, dataUpdated = DATA_UPDATED) {
 
 /**
  * Meta description for a tier page. Unique per tier through its counts and
- * top models.
+ * top models; at most MAX_DESCRIPTION_CHARS.
  * @param {number} size
  * @param {{ runsWell: number, tight: number, topNames: string[], gpuCount: number }} facts
  * @returns {string}
@@ -131,7 +131,14 @@ export function tierTitle(size, dataUpdated = DATA_UPDATED) {
 export function tierDescription(size, { runsWell, tight, topNames, gpuCount }) {
   const led = topNames.length > 0 ? `, led by ${topNames.join(' and ')}` : '';
   const tightNote = tight > 0 ? `; ${tight} more are a tight fit` : '';
-  return `${runsWell} local LLMs run well in ${size} GB of VRAM${led}${tightNote}. Max context and tokens/sec for each, plus the ${gpuCount === 1 ? 'GPU' : `${gpuCount} GPUs and chips`} with ${size} GB.`;
+  const lead = `${runsWell} local LLMs run well in ${size} GB of VRAM${led}`;
+  const gpusNote = `, plus the ${gpuCount === 1 ? 'GPU' : `${gpuCount} GPUs and chips`} with ${size} GB`;
+  // Long model names push it past the snippet limit: drop the GPU count, then the tight-fit count
+  return firstThatFits([
+    `${lead}${tightNote}. Max context and tokens/sec for each${gpusNote}.`,
+    `${lead}${tightNote}. Max context and tokens/sec for each.`,
+    `${lead}. Max context and tokens/sec for each.`,
+  ]);
 }
 
 /**

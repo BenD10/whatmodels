@@ -12,7 +12,7 @@ import {
   tierPageFacts,
 } from './vram-tiers.js';
 import { bucketModels, summarizeResults } from './calculations.js';
-import { VRAM_TIERS } from './pages.js';
+import { MAX_DESCRIPTION_CHARS, VRAM_TIERS } from './pages.js';
 import gpusData from './data/gpus.json';
 import modelsData from './data/models.json';
 
@@ -111,11 +111,27 @@ describe('tierTitle / tierDescription', () => {
 
   it('names the counts and the top models', () => {
     expect(tierDescription(16, { runsWell: 40, tight: 5, topNames: ['A', 'B'], gpuCount: 32 })).toBe(
-      '40 local LLMs run well in 16 GB of VRAM, led by A and B; 5 more are a tight fit. Max context and tokens/sec for each, plus the 32 GPUs and chips with 16 GB.'
+      // With the GPU count it would be 156 chars, so that clause goes
+      '40 local LLMs run well in 16 GB of VRAM, led by A and B; 5 more are a tight fit. Max context and tokens/sec for each.'
+    );
+    expect(tierDescription(16, { runsWell: 40, tight: 0, topNames: ['A', 'B'], gpuCount: 32 })).toBe(
+      '40 local LLMs run well in 16 GB of VRAM, led by A and B. Max context and tokens/sec for each, plus the 32 GPUs and chips with 16 GB.'
     );
     expect(tierDescription(8, { runsWell: 3, tight: 0, topNames: [], gpuCount: 1 })).toBe(
       '3 local LLMs run well in 8 GB of VRAM. Max context and tokens/sec for each, plus the GPU with 8 GB.'
     );
+  });
+
+  it('drops the GPU count, then the tight count, to fit the snippet limit', () => {
+    const long = ['Nemotron 3.5 Super VL 120B A12B', 'DeepSeek R1 Distill Llama 70B'];
+    expect(tierDescription(128, { runsWell: 90, tight: 5, topNames: long, gpuCount: 12 })).toBe(
+      '90 local LLMs run well in 128 GB of VRAM, led by Nemotron 3.5 Super VL 120B A12B and DeepSeek R1 Distill Llama 70B. Max context and tokens/sec for each.'
+    );
+    for (const size of VRAM_TIERS) {
+      const facts = tierPageFacts(size, gpusData, modelsData);
+      const d = tierDescription(size, { ...facts, gpuCount: facts.configs.length });
+      expect(d.length, d).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+    }
   });
 });
 

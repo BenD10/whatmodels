@@ -3,6 +3,7 @@
   import { TIGHT_FIT_CONTEXT_K, contextLabel } from '$lib/calculations.js';
   import { SITE_NAME, SITE_URL, jsonLdScript, releasePath } from '$lib/pages.js';
   import { namesList, releaseDateLabel } from '$lib/releases.js';
+  import { modelsIndexDescription, modelsIndexHeading, withSiteName } from '$lib/titles.js';
   import OgImage from '$lib/components/OgImage.svelte';
 
   // From +page.server.js: one entry per model page, with its minimum VRAM, and
@@ -11,8 +12,8 @@
   let models = $derived(data.models);
   let latest = $derived(data.latestRelease);
 
-  const title = 'How much VRAM do you need? Every local LLM, compared';
-  let description = $derived(`VRAM requirements for ${models.length} open-weight LLMs at every quantization, and which GPUs can run each one.`);
+  let title = $derived(modelsIndexHeading(models.length));
+  let description = $derived(modelsIndexDescription(models.length));
 
   let jsonLd = $derived({
     '@context': 'https://schema.org',
@@ -25,7 +26,7 @@
 </script>
 
 <svelte:head>
-  <title>{title}</title>
+  <title>{withSiteName(title)}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href="{SITE_URL}/models" />
   <meta property="og:type" content="website" />
@@ -41,8 +42,8 @@
 <OgImage />
 
 <div class="page">
-  <h1>Browse by model</h1>
-  <p class="intro">Pick a model to see the VRAM it needs and which GPUs can run it. Minimum VRAM is for the smallest quantization with {contextLabel(TIGHT_FIT_CONTEXT_K)} context.</p>
+  <h1>{title}</h1>
+  <p class="intro">How much VRAM does each model need? Pick one to see its file size at each quantization, the smallest GPU that runs it well and its max context. The figure beside each is the minimum VRAM: its smallest quantization with {contextLabel(TIGHT_FIT_CONTEXT_K)} context.</p>
   <p class="whats-new">
     {#if latest.models.length > 0}
       New in the {releaseDateLabel(latest.date)} release:

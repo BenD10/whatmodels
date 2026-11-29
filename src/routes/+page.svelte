@@ -6,10 +6,16 @@
   import models from 'virtual:result-models';
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
   import { memOptionIndex, memParam } from '$lib/pages.js';
+  import { homeDescription, homeTitle } from '$lib/titles.js';
   import GpuInput from '$lib/components/GpuInput.svelte';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import NotifySignup from '$lib/components/NotifySignup.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
+
+  // Counts come from the data so the snippet stays true after each release. One
+  // model page per name: counted from the slim rows, so models.json stays out
+  // of the home page's JS (projections.test.js checks the two counts agree)
+  const description = homeDescription({ modelCount: new Set(models.map((m) => m.name)).size, gpuCount: gpus.length });
 
   /** Validate and sanitize URL query parameters */
   function parseUrlParams(params) {
@@ -197,8 +203,8 @@
 </script>
 
 <svelte:head>
-  <title>What Models? — Pick the right model for your GPU in seconds</title>
-  <meta name="description" content="Pick the right AI model for your GPU — in seconds. Check VRAM, bandwidth, and context size compatibility." />
+  <title>{homeTitle()}</title>
+  <meta name="description" content={description} />
 
   <!-- Shared links carry ?gpu=… state; they are all the same page to search engines -->
   <link rel="canonical" href="https://whatmodelscanirun.com/" />
@@ -206,13 +212,13 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://whatmodelscanirun.com/" />
-  <meta property="og:title" content="What Models? — Pick the right model for your GPU in seconds" />
-  <meta property="og:description" content="Pick the right AI model for your GPU — in seconds. Check VRAM, bandwidth, and context size compatibility." />
+  <meta property="og:title" content={homeTitle()} />
+  <meta property="og:description" content={description} />
   <meta property="og:site_name" content="What Models?" />
 
   <!-- Twitter Card -->
-  <meta name="twitter:title" content="What Models? — Pick the right model for your GPU in seconds" />
-  <meta name="twitter:description" content="Pick the right AI model for your GPU — in seconds. Check VRAM, bandwidth, and context size compatibility." />
+  <meta name="twitter:title" content={homeTitle()} />
+  <meta name="twitter:description" content={description} />
 
   <!-- Structured Data -->
   {@html `<script type="application/ld+json">${JSON.stringify({
@@ -220,7 +226,7 @@
     "@type": "WebApplication",
     "name": "What Models?",
     "url": "https://whatmodelscanirun.com",
-    "description": "Pick the right AI model for your GPU — in seconds. Check VRAM, bandwidth, and context size compatibility.",
+    "description": description,
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Any",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },

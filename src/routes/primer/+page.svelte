@@ -1,22 +1,23 @@
 <script>
   import OgImage from '$lib/components/OgImage.svelte';
+  import { PRIMER_DESCRIPTION, PRIMER_HEADING, withSiteName } from '$lib/titles.js';
 </script>
 
 <svelte:head>
-  <title>LLM Primer — What Models?</title>
-  <meta name="description" content="A practical guide to running large language models locally — VRAM, quantization, bandwidth, context windows, and how to pick the right model for your GPU." />
+  <title>{withSiteName(PRIMER_HEADING)}</title>
+  <meta name="description" content={PRIMER_DESCRIPTION} />
   <link rel="canonical" href="https://whatmodelscanirun.com/primer" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://whatmodelscanirun.com/primer" />
-  <meta property="og:title" content="LLM Primer — What Models?" />
-  <meta property="og:description" content="A practical guide to running large language models locally — VRAM, quantization, bandwidth, context windows, and how to pick the right model for your GPU." />
+  <meta property="og:title" content={PRIMER_HEADING} />
+  <meta property="og:description" content={PRIMER_DESCRIPTION} />
   <meta property="og:site_name" content="What Models?" />
 </svelte:head>
 
 <OgImage />
 
 <div class="prose">
-  <h1>LLM Primer</h1>
+  <h1>How to run LLMs locally: a primer</h1>
   <p class="subtitle">Everything you need to know to run AI models on your own hardware.</p>
 
   <h3>What is a large language model?</h3>

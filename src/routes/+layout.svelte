@@ -40,7 +40,7 @@
           <span class="what">What</span>
           <span class="model">Models</span><span class="question">?</span>
         </svelte:element>
-        <p class="tagline">Pick the right model for your GPU — in seconds.</p>
+        <p class="tagline">Which AI models can your GPU run? Find out in seconds.</p>
       </div>
     </a>
   </header>

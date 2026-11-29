@@ -176,7 +176,10 @@ describe('cards agree with their pages (real data)', () => {
     for (const gpu of gpusData) {
       const facts = gpuPageFacts(gpu, modelsData);
       const card = gpuCard(gpu, facts);
-      expect(gpuDescription(gpu, facts).startsWith(`${card.stats[0].value} local LLMs run well`)).toBe(true);
+      const desc = gpuDescription(gpu, facts);
+      // Same lead as the alt text: "<GPU> (<memory>): <N> local LLMs run well"
+      expect(desc).toContain(`: ${card.stats[0].value} local LLM`);
+      expect(card.alt.startsWith(desc.slice(0, desc.indexOf(':') + 1))).toBe(true);
     }
   });
 
@@ -185,8 +188,9 @@ describe('cards agree with their pages (real data)', () => {
       const facts = modelPageFacts(model, gpusData);
       const minVramGb = calcVramForContext(model.variants[0], quotedContextK(model));
       const card = modelCard(model, facts, { gpuCount: gpusData.length, minVramGb });
-      const desc = modelDescription(model, { gpuCount: gpusData.length, runnerCount: facts.runners.length });
-      if (facts.runners.length === 0) expect(desc).toContain(`needs ${card.stats[0].value} of VRAM`);
+      const desc = modelDescription(model, facts, { gpuCount: gpusData.length });
+      // The headline number is the same on the card and in the snippet
+      expect(desc).toContain(`${card.stats[0].value} of VRAM`);
       if (facts.cheapest) expect(card.stats[1].value).toBe(String(facts.runnersWell.length));
     }
   });
