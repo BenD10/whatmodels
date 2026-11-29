@@ -5,6 +5,21 @@ const RESULT_PAGES = ['/?gpu=rtx-4060', '/gpu/rtx-5060-ti-16gb'];
 const GROUPS = ['fits', 'tight', 'noFit'];
 const PREVIEW_COUNT = 3;
 
+/** Model names listed in a group: the full list (its dialog when collapsed, else the preview). */
+const groupNames = (page, key) =>
+  page.evaluate((k) => {
+    const list = document.querySelector(`dialog[aria-labelledby="dialog-title-${k}"] .dialog-list`)
+      ?? document.querySelector(`#group-${k} > ul`);
+    return list ? [...list.querySelectorAll(':scope > li .model-name')].map((a) => a.textContent.trim()) : [];
+  }, key);
+
+/** The count a legend entry shows, by its label ("run well", "don't fit"…); 0 when absent. */
+async function legendCount(page, label) {
+  const item = page.locator('.legend li', { hasText: label });
+  return (await item.count()) ? Number(await item.locator('.legend-count').textContent()) : 0;
+}
+const LEGEND = { fits: 'run well', tight: 'tight fit', noFit: "don't fit" };
+
 for (const path of RESULT_PAGES) {
   test.describe(path, () => {
     test.beforeEach(async ({ page }) => {
@@ -12,26 +27,21 @@ for (const path of RESULT_PAGES) {
       await expect(page.locator('.overview')).toBeVisible();
     });
 
-    test('summary legend matches the group counts', async ({ page }) => {
+    test('summary legend matches the models each group lists', async ({ page }) => {
       for (const key of GROUPS) {
+        // Doesn't fit's heading counts only the "almost fits" ones; its dialog lists them all
+        expect(await legendCount(page, LEGEND[key]), `${key} legend vs group list`).toBe((await groupNames(page, key)).length);
+      }
+      for (const key of ['fits', 'tight']) {
         const group = page.locator(`#group-${key}`);
-        const groupCount = (await group.count()) ? Number(await group.locator('.group-count').first().textContent()) : 0;
-        const legendCount = Number(await page.locator('.legend li').nth(GROUPS.indexOf(key)).locator('.legend-count').textContent());
-        expect(legendCount, `${key} legend vs group heading`).toBe(groupCount);
+        const heading = (await group.count()) ? Number(await group.locator('.group-count').first().textContent()) : 0;
+        expect(await legendCount(page, LEGEND[key]), `${key} legend vs heading`).toBe(heading);
       }
     });
 
-    test('each model is listed once, and the legend adds up to the total', async ({ page }) => {
-      const names = await page.evaluate((groups) => {
-        const out = [];
-        for (const key of groups) {
-          // Full list lives in the dialog when the group is collapsed
-          const list = document.querySelector(`dialog[aria-labelledby="dialog-title-${key}"] .dialog-list`)
-            ?? document.querySelector(`#group-${key} > ul`);
-          if (list) out.push(...[...list.querySelectorAll(':scope > li .model-name')].map((a) => a.textContent.trim()));
-        }
-        return out;
-      }, GROUPS);
+    test('each model is listed once, and the counts are models throughout', async ({ page }) => {
+      const names = [];
+      for (const key of GROUPS) names.push(...(await groupNames(page, key)));
       expect(new Set(names).size, 'a model appears in more than one group').toBe(names.length);
 
       const legendTotal = (await page.locator('.legend .legend-count').allTextContents()).reduce((sum, n) => sum + Number(n), 0);
@@ -41,7 +51,7 @@ for (const path of RESULT_PAGES) {
     });
 
     test('groups preview the top models and offer the rest', async ({ page }) => {
-      for (const key of GROUPS) {
+      for (const key of ['fits', 'tight']) {
         const group = page.locator(`#group-${key}`);
         if (!(await group.count())) continue;
         const total = Number(await group.locator('.group-count').first().textContent());
@@ -50,6 +60,24 @@ for (const path of RESULT_PAGES) {
         if (total > PREVIEW_COUNT) await expect(viewAll).toHaveText(`View all ${total} →`);
         else await expect(viewAll).toHaveCount(0);
       }
+    });
+
+    test("doesn't fit shows the closest few as almost fitting, closest first, and the rest behind view all", async ({ page }) => {
+      const group = page.locator('#group-noFit');
+      await expect(group.locator('h3')).toContainText('Almost fits');
+      const near = Number(await group.locator('.group-count').first().textContent());
+      await expect(group.locator(':scope > ul > li')).toHaveCount(Math.min(near, PREVIEW_COUNT));
+      const all = await legendCount(page, LEGEND.noFit);
+      await expect(group.locator('.view-all')).toHaveText(`View all ${all} that don't fit →`);
+
+      // Closest first: each model's smallest shortfall never decreases down the list
+      const shortfalls = await page.evaluate(() =>
+        [...document.querySelectorAll('dialog[aria-labelledby="dialog-title-noFit"] .dialog-list > li')]
+          .filter((li) => li.querySelector('.model-name'))
+          .map((li) => Math.min(...[...li.querySelectorAll('.variants .variant-need')].map((n) => Number(n.textContent.match(/([\d.]+) GB over/)?.[1] ?? 0))))
+      );
+      expect(shortfalls.length).toBe(all);
+      for (let i = 1; i < shortfalls.length; i++) expect(shortfalls[i], `row ${i}`).toBeGreaterThanOrEqual(shortfalls[i - 1]);
     });
 
     test('legend links jump to their group', async ({ page }) => {
@@ -104,15 +132,28 @@ for (const path of RESULT_PAGES) {
       await expect(page.locator('.group-dialog[open]')).toHaveCount(0);
     });
 
-    test('email signup sits between tight fit and doesn\'t fit', async ({ page }) => {
-      const order = await page.evaluate(() => {
-        const signup = document.querySelector('.results .notify');
-        const before = document.querySelector('#group-tight') ?? document.querySelector('#group-fits');
-        const after = document.querySelector('#group-noFit');
-        const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-        return { afterTight: follows(before, signup), beforeNoFit: !after || follows(signup, after) };
+    if (path.startsWith('/?')) {
+      test('the email alert is one line after all the results', async ({ page }) => {
+        const signup = page.locator('.notify');
+        await expect(signup).toHaveCount(1);
+        await expect(signup.locator('form')).toHaveCount(0);
+        const after = await page.evaluate(() => {
+          const last = document.querySelector('#group-noFit');
+          return !!(last.compareDocumentPosition(document.querySelector('.notify')) & Node.DOCUMENT_POSITION_FOLLOWING);
+        });
+        expect(after).toBe(true);
       });
-      expect(order).toEqual({ afterTight: true, beforeNoFit: true });
-    });
+    } else {
+      test('email signup sits between tight fit and doesn\'t fit', async ({ page }) => {
+        const order = await page.evaluate(() => {
+          const signup = document.querySelector('.results .notify');
+          const before = document.querySelector('#group-tight') ?? document.querySelector('#group-fits');
+          const after = document.querySelector('#group-noFit');
+          const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+          return { afterTight: follows(before, signup), beforeNoFit: !after || follows(signup, after) };
+        });
+        expect(order).toEqual({ afterTight: true, beforeNoFit: true });
+      });
+    }
   });
 }

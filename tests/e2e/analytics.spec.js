@@ -10,6 +10,12 @@ const captures = (page, event) =>
 const filterEvents = async (page, filterName) =>
   (await captures(page, 'filter_changed')).filter((p) => p.filter_name === filterName);
 
+/** On phones the filters (system RAM, GPU count…) fold behind a button. */
+async function openFilters(page) {
+  const toggle = page.locator('.filters-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
@@ -34,6 +40,7 @@ test('blurring the VRAM field sends the pending event at once, without a duplica
 });
 
 test('spinner steps on system RAM coalesce into one filter_changed', async ({ page }) => {
+  await openFilters(page);
   const input = page.locator('#system-ram');
   await input.focus();
   for (let i = 0; i < 4; i++) await input.press('ArrowUp');
@@ -43,6 +50,7 @@ test('spinner steps on system RAM coalesce into one filter_changed', async ({ pa
 
 test('GPU quantity changes coalesce, and returning to the start value sends nothing', async ({ page }) => {
   await page.locator('#vram-manual').fill('24');
+  await openFilters(page);
   const qty = page.locator('#gpu-quantity');
   await qty.focus();
   await qty.press('ArrowUp');
@@ -69,7 +77,7 @@ test('results_seen fires once, when the answer comes into view, with the hardwar
   // Changing the hardware doesn't send another one in the same page view
   await page.goto('/');
   await page.locator('#vram-manual').fill('12');
-  await page.locator('#group-fits').scrollIntoViewIfNeeded();
+  await page.locator('.top-pick').scrollIntoViewIfNeeded();
   await expect.poll(() => captures(page, 'results_seen')).toHaveLength(1);
   expect((await captures(page, 'results_seen'))[0]).toMatchObject({ vram_gb: 12, gpu_id: null, hardware: 'manual', from_url: false });
 });
