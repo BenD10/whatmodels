@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   FEED_PATH,
   NEW_PATH,
+  RELEASE_NOTES_PATH,
   buildFeed,
   escapeXml,
   feedItemHtml,
@@ -11,6 +12,7 @@ import {
   paramsLabel,
   releaseCountsLabel,
   releaseDateLabel,
+  legacyReleasePath,
   releasePath,
   releaseView,
   rfc822Date,
@@ -40,10 +42,13 @@ const release = {
 };
 
 describe('paths', () => {
-  it('puts the index in a directory and each release beside it', () => {
-    expect(NEW_PATH).toBe('/new/');
+  it('anchors each release in the notes on /models, and keeps the feed and old pages at their URLs', () => {
+    expect(RELEASE_NOTES_PATH).toBe('/models#release-notes');
+    expect(releasePath('2026-11-13')).toBe('/models#2026-11-13');
     expect(FEED_PATH).toBe('/new.xml');
-    expect(releasePath('2026-11-13')).toBe('/new/2026-11-13');
+    // The old pages, now stubs to the anchors
+    expect(NEW_PATH).toBe('/new/');
+    expect(legacyReleasePath('2026-11-13')).toBe('/new/2026-11-13');
   });
 });
 
@@ -129,7 +134,7 @@ describe('releaseView', () => {
   const view = releaseView(release, models, gpus);
 
   it('resolves model names and GPU ids into linkable entries', () => {
-    expect(view.path).toBe('/new/2026-11-13');
+    expect(view.path).toBe('/models#2026-11-13');
     expect(view.dateLabel).toBe('November 13, 2026');
     expect(view.models).toEqual([
       { name: 'Demo <8B>', slug: 'demo-8b', params_b: 8, paramsLabel: '8B', features: ['tool_use'], need: 7, quantization: 'Q4_K_M', contextLabel: '16K' },
@@ -216,7 +221,7 @@ describe('buildFeed', () => {
     const [channel] = elements(xml, 'channel');
     const head = channel.split('<item>')[0];
     expect(elements(head, 'title')).toEqual(["What Models? What&apos;s new"]);
-    expect(elements(head, 'link')).toEqual(['https://example.com/new/']);
+    expect(elements(head, 'link')).toEqual(['https://example.com/models#release-notes']);
     expect(elements(head, 'description')[0].length).toBeGreaterThan(0);
     expect(head).toContain('<atom:link href="https://example.com/new.xml" rel="self" type="application/rss+xml" />');
     expect(elements(head, 'lastBuildDate')).toEqual([rfc822Date(releasesData[0].date)]);
@@ -226,9 +231,9 @@ describe('buildFeed', () => {
     const items = elements(xml, 'item');
     expect(items.length).toBe(releasesData.length);
     items.forEach((item, i) => {
-      const url = `https://example.com/new/${releasesData[i].date}`;
-      expect(elements(item, 'link')).toEqual([url]);
-      expect(elements(item, 'guid')).toEqual([url]);
+      expect(elements(item, 'link')).toEqual([`https://example.com/models#${releasesData[i].date}`]);
+      // The guid is still the old /new/<date> URL, so readers don't see the release again as new
+      expect(elements(item, 'guid')).toEqual([`https://example.com/new/${releasesData[i].date}`]);
       expect(elements(item, 'pubDate')).toEqual([rfc822Date(releasesData[i].date)]);
       expect(elements(item, 'title')[0]).toContain(escapeXml(releasesData[i].title));
       // The HTML body is escaped, so it can't break the XML

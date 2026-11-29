@@ -130,7 +130,6 @@ describe('resultModels', () => {
       'src/lib/components/ResultsSummary.svelte',
       'src/lib/components/CheapestGpus.svelte',
       'src/routes/gpu/[slug]/+page.svelte',
-      'src/routes/vram/[size]/+page.svelte',
     ];
     const modelFields = new Set(modelsData.flatMap((m) => Object.keys(m)));
     const used = new Set();

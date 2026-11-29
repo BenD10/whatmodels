@@ -6,16 +6,13 @@ import {
   SITE_OG_ALT,
   gpuOgPath,
   modelOgPath,
-  tierOgPath,
   ogImageUrl,
   headlineSize,
   gpuCard,
   modelCard,
-  tierCard,
   siteCard,
 } from './og.js';
-import { VRAM_TIERS, gpuDescription, gpuPageFacts, modelDescription, modelPageFacts, modelPages, quotedContextK, sitemapEntries } from './pages.js';
-import { tierDescription, tierPageFacts } from './vram-tiers.js';
+import { gpuDescription, gpuPageFacts, modelDescription, modelPageFacts, modelPages, quotedContextK, sitemapEntries } from './pages.js';
 import { calcVramForContext } from './calculations.js';
 import gpusData from './data/gpus.json';
 import modelsData from './data/models.json';
@@ -28,7 +25,6 @@ describe('image paths and URLs', () => {
   it('puts one image per landing page under /og', () => {
     expect(gpuOgPath({ id: 'rtx-4090' })).toBe('/og/gpu/rtx-4090.png');
     expect(modelOgPath({ slug: 'qwen3-5-27b' })).toBe('/og/model/qwen3-5-27b.png');
-    expect(tierOgPath(16)).toBe('/og/vram/16gb.png');
     expect(SITE_OG_PATH).toBe('/og/site.png');
   });
 
@@ -39,12 +35,11 @@ describe('image paths and URLs', () => {
   });
 
   it('has an image for every page in the sitemap that gets its own', () => {
-    // GPU, model and tier pages each get a card; the rest share SITE_OG_PATH
-    const own = sitemapEntries(gpusData, modelsData).filter((e) => /^\/(gpu|model|vram)\//.test(e.path));
+    // GPU and model pages each get a card; the rest share SITE_OG_PATH
+    const own = sitemapEntries(gpusData, modelsData).filter((e) => /^\/(gpu|model)\//.test(e.path));
     const paths = new Set([
       ...gpusData.map(gpuOgPath),
       ...modelPages(modelsData).map(modelOgPath),
-      ...VRAM_TIERS.map(tierOgPath),
     ]);
     expect(paths.size).toBe(own.length);
   });
@@ -147,21 +142,7 @@ describe('modelCard', () => {
   });
 });
 
-describe('tierCard / siteCard', () => {
-  it('shows the tier counts and top picks', () => {
-    const c = tierCard(16, { configs: new Array(32), runsWell: 44, tight: 8, topNames: ['A', 'B'] });
-    expect(c.title).toBe('16 GB VRAM');
-    expect(c.stats.map((s) => s.value)).toEqual(['44', '8', '32']);
-    expect(c.stats[2].label).toBe('GPUs and chips with 16 GB');
-    expect(c.alt).toBe('Best local LLMs for 16 GB of VRAM: 44 models run well, 8 more are a tight fit. Top picks: A and B.');
-  });
-
-  it('drops the tight-fit stat when there are none', () => {
-    const c = tierCard(128, { configs: [{}], runsWell: 85, tight: 0, topNames: [] });
-    expect(c.stats.map((s) => s.label)).toEqual(['models run well', 'GPU with 128 GB']);
-    expect(c.picksLabel).toBeNull();
-  });
-
+describe('siteCard', () => {
   it('gives the shared card counts and a fixed alt', () => {
     const c = siteCard({ modelCount: 107, gpuCount: 132 });
     expect(c.stats.map((s) => s.value)).toEqual(['107', '132']);
@@ -195,12 +176,4 @@ describe('cards agree with their pages (real data)', () => {
     }
   });
 
-  it('tier cards', () => {
-    for (const size of VRAM_TIERS) {
-      const facts = tierPageFacts(size, gpusData, modelsData);
-      const card = tierCard(size, facts);
-      const desc = tierDescription(size, { ...facts, gpuCount: facts.configs.length });
-      expect(desc.startsWith(`${card.stats[0].value} local LLMs run well in ${size} GB`)).toBe(true);
-    }
-  });
 });

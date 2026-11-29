@@ -5,14 +5,11 @@ const PAGES = [
   '/?gpu=rtx-4060',
   '/gpu/rtx-4060',
   '/gpu/m3-ultra',
-  '/vram/16gb',
   '/model/qwen3-5-27b',
+  '/model/qwen3-5-27b?gpu=rtx-4090',
   '/gpus',
   '/models',
   '/primer',
-  '/data/',
-  '/new/',
-  '/new/2026-10-24',
   '/privacy',
 ];
 
@@ -45,10 +42,35 @@ test('nav highlights the current section', async ({ page }) => {
     ['/gpu/rtx-4060', 'GPUs'],
     ['/models', 'Models'],
     ['/model/qwen3-5-27b', 'Models'],
-    ['/primer', 'LLM Primer'],
+    ['/primer', 'How it works'],
   ]) {
     await page.goto(path);
     await expect(active, path).toHaveText(label);
+  }
+});
+
+test('the nav and footer are the trimmed set, and every link resolves', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.locator('.content-card > nav a');
+  await expect(nav).toHaveText(['Tool', 'GPUs', 'Models', 'How it works']);
+  const footer = page.locator('footer a');
+  await expect(footer).toHaveText(['release notes', 'Dataset', 'GitHub', 'Report an issue', 'Privacy']);
+  await expect(page.locator('footer')).toContainText(/Data updated [A-Z][a-z]+ \d{4}/);
+
+  const hrefs = await page.locator('.content-card > nav a, footer a').evaluateAll((els) => els.map((a) => a.href));
+  for (const href of hrefs) {
+    const url = new URL(href);
+    if (url.origin !== new URL(page.url()).origin) {
+      expect(href).toMatch(/^https:\/\/github\.com\/BenD10\/whatmodels(\/issues)?$/);
+      continue;
+    }
+    const res = await page.request.get(url.pathname);
+    expect(res.status(), href).toBe(200);
+    if (url.hash) {
+      await page.goto(href);
+      await expect(page.locator(`[id="${url.hash.slice(1)}"]`), href).toBeVisible();
+      await page.goto('/');
+    }
   }
 });
 

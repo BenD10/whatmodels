@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { datasetPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, tierPageData, upgradeCandidates } from './pageData.js';
+import { primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
+import releasesData from '../data/releases.json';
+import { releaseView } from '../releases.js';
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, summarizeResults, upgradeOptionsFor } from '../calculations.js';
-import { gpuPageFacts, modelPageFacts, modelPages, VRAM_TIERS } from '../pages.js';
+import { gpuPageFacts, modelPageFacts, modelPages } from '../pages.js';
 import { resultModels } from '../projections.js';
-import { tierPageFacts } from '../vram-tiers.js';
 import modelsData from '../data/models.json';
 import gpusData from '../data/gpus.json';
 
@@ -17,7 +18,7 @@ const variantsOf = (rows) => {
 
 describe('upgradeCandidates', () => {
   it('gives ModelResults the same upgrade picks as the full GPU list, for every memory size the pages show', () => {
-    const sizes = new Set([...VRAM_TIERS, ...gpusData.flatMap((g) => gpuConfigs(g).map((c) => c.vram))]);
+    const sizes = new Set([...gpusData.flatMap((g) => gpuConfigs(g).map((c) => c.vram))]);
     const groups = variantsOf(resultModels(modelsData));
     for (const vram of sizes) {
       const candidates = upgradeCandidates(gpusData, vram);
@@ -65,29 +66,6 @@ describe('gpuPageData', () => {
   it('leaves the dataset-only fields out', () => {
     const json = JSON.stringify(gpuPageData(gpu('rtx-4090'), modelsData, gpusData));
     for (const field of ['notes', 'gguf_repo', 'gguf_shards']) expect(json).not.toContain(`"${field}"`);
-  });
-});
-
-describe('tierPageData', () => {
-  it('passes tierPageFacts() without its results, which the page rebuilds identically from the rows', () => {
-    for (const size of VRAM_TIERS) {
-      const data = tierPageData(size, modelsData, gpusData);
-      const { results, ...facts } = tierPageFacts(size, gpusData, modelsData);
-      expect(data.facts).toEqual(facts);
-      const rebuilt = bucketModels(data.models, size, data.facts.bandwidth, null, null);
-      expect(summarizeResults(rebuilt).counts).toEqual(summarizeResults(results).counts);
-      expect(rebuilt.fits.map((e) => `${e.name} ${e.quantization}`)).toEqual(results.fits.map((e) => `${e.name} ${e.quantization}`));
-    }
-  });
-
-  it('names the next tier and what it unlocks, and none past the largest', () => {
-    const data = tierPageData(16, modelsData, gpusData);
-    expect(data.next).toBe(24);
-    expect(data.unlocks.count).toBeGreaterThan(0);
-    expect(Object.keys(data.unlocks.top[0])).toEqual(['name']);
-    const top = tierPageData(VRAM_TIERS.at(-1), modelsData, gpusData);
-    expect(top.next).toBeNull();
-    expect(top.unlocks).toBeNull();
   });
 });
 
@@ -144,6 +122,23 @@ describe('index pages', () => {
   });
 
   it('/data/ gets row counts', () => {
-    expect(datasetPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
+    expect(primerPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
+  });
+});
+
+describe('releaseNotesData', () => {
+  const data = releaseNotesData(releasesData, modelsData, gpusData);
+
+  it('gives the newest release in full and every earlier one, newest first', () => {
+    expect(data.latestRelease).toEqual(releaseView(releasesData[0], modelsData, gpusData));
+    expect(data.pastReleases.map((r) => r.date)).toEqual(releasesData.slice(1).map((r) => r.date));
+  });
+
+  it('cuts earlier releases to names and links', () => {
+    const withModels = data.pastReleases.find((r) => r.models.length > 0);
+    expect(Object.keys(withModels.models[0])).toEqual(['name', 'slug']);
+    const withGpus = data.pastReleases.find((r) => r.gpus.length > 0);
+    expect(Object.keys(withGpus.gpus[0])).toEqual(['id', 'name']);
+    expect(JSON.stringify(data.pastReleases)).not.toContain('"need"');
   });
 });

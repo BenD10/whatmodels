@@ -140,6 +140,8 @@ describe('datasetLd', () => {
     expect(ld['@type']).toBe('Dataset');
     expect(ld.license).toBe('https://opensource.org/licenses/MIT');
     expect(ld.dateModified).toBe('2026-11-13');
+    // Documented in the primer; the files' own `docs` field still says /data/ (a stub to it)
+    expect(ld.url).toBe('https://whatmodelscanirun.com/primer#data');
     expect(ld.distribution.map((d) => d.contentUrl)).toEqual([
       'https://whatmodelscanirun.com/data/models.json',
       'https://whatmodelscanirun.com/data/gpus.json',

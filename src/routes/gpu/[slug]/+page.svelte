@@ -2,9 +2,9 @@
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
   import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, contextLabel, gpuConfigs, isAppleUltra, summarizeResults, tokLabel, topModelsByScore } from '$lib/calculations.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, tierPath, toolQuery } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, toolQuery } from '$lib/pages.js';
   import { gpuCard, gpuOgPath } from '$lib/og.js';
-  import { tierForVram } from '$lib/vram-tiers.js';
+  import { tierTarget } from '$lib/redirects.js';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import NotifySignup from '$lib/components/NotifySignup.svelte';
   import AmazonButton from '$lib/components/AmazonButton.svelte';
@@ -22,11 +22,10 @@
   // Multi-config GPUs prerender with the largest memory option selected
   let selectedMemIdx = $state(null);
   let config = $derived(configs.find((c) => c.memIdx === selectedMemIdx) ?? configs.at(-1));
-  // `?mem=<GB>` (from the VRAM tier pages) opens on that option; read in the browser, as prerendering has no query string
+  // `?mem=<GB>` opens on that option; read in the browser, as prerendering has no query string
   afterNavigate(({ to }) => {
     selectedMemIdx = memOptionIndex(gpu, to?.url.searchParams.get('mem') ?? null);
   });
-  let tier = $derived(tierForVram(config.vram));
 
   let sortBy = $state('mmlu');
 
@@ -122,7 +121,7 @@
       The {gpu.name} has <strong>{config.vram} GB</strong> of {configs.length > 1 ? 'unified memory' : 'VRAM'}{#if config.peakBandwidth != null}{' '}and
         <strong>{config.peakBandwidth} GB/s</strong> memory bandwidth{#if isAppleUltra(gpu)}{' '}(speeds below assume {Math.round(APPLE_ULTRA_BANDWIDTH_EFFICIENCY * 100)}% of it, the share llama.cpp reaches on dual-die Ultra chips){/if}{/if}.
       <strong>{runsWell}</strong> models run well on it{#if runsTight > 0}{' '}and <strong>{runsTight}</strong> more are a tight fit{/if}.
-      {#if tier != null}<a class="tier-link" href="{base}{tierPath(tier)}">{tier === config.vram ? `Other ${tier} GB options` : `Best models for ${tier} GB`} →</a>{/if}
+      <a class="tier-link" href="{base}{tierTarget(config.vram)}">Other {config.vram} GB options →</a>
     </p>
   </header>
 
@@ -136,8 +135,10 @@
   {/if}
 
   <div class="cta-row">
-    <a class="cta" href="{base}/{toolQuery(gpu, config.memIdx)}">
-      Fine-tune for your setup (context, speed, system RAM, multiple GPUs) →
+    <!-- Carries the GPU (and memory option) into the tool -->
+    <a class="cta" href="{base}/{toolQuery(gpu, config.memIdx)}" data-testid="open-in-tool">
+      Open in the tool with the {shortName}{#if configs.length > 1}{' '}({config.vram} GB){/if} →
+      <span class="cta-sub">Set context, speed, system RAM or more GPUs</span>
     </a>
     {#if gpu.amazon_search}
       <AmazonButton {gpu} pageType="gpu" placement="gpu_header" />
@@ -326,6 +327,13 @@
     border-radius: var(--radius-sm);
     text-decoration: none;
     transition: background 0.15s;
+  }
+
+  .cta-sub {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--text-muted);
   }
 
   .cta:hover {

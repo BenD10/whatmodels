@@ -18,10 +18,11 @@ const PAGES = [
   { path: '/?gpu=rtx-4090&ctx=32', ready: '.overview', cls: 0.1 },
   { path: '/gpu/rtx-4090', ready: '.overview' },
   { path: '/model/qwen3-5-27b', ready: 'h1' },
-  { path: '/vram/16gb', ready: '.overview' },
-  { path: '/data/', ready: 'h1' },
+  // Arriving from the tool: the "On your GPU" line fills space reserved before hydration
+  { path: '/model/qwen3-5-27b?gpu=rtx-4090', ready: '[data-testid="on-your-gpu"]' },
+  { path: '/primer', ready: '#about' },
   { path: '/gpus', ready: 'h1' },
-  { path: '/new/', ready: 'h1' },
+  { path: '/models', ready: '#release-notes' },
 ];
 
 // Lab CLS of our own pages is 0.000 everywhere except the shared link above;

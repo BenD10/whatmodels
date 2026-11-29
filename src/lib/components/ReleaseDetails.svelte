@@ -1,6 +1,6 @@
 <script>
-  // One data release's changes: new models, new GPUs, corrections. Shared by
-  // /new/ (latest release, under an h2) and /new/<date> (under the h1).
+  // One data release's changes: new models, new GPUs, corrections. The latest
+  // release in the release notes on /models (under its h3).
   import { base } from '$app/paths';
 
   const FEATURE_LABELS = { vision: 'vision', reasoning: 'reasoning', tool_use: 'tool use' };

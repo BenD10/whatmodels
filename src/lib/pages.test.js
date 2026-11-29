@@ -146,8 +146,7 @@ describe('sitemapEntries', () => {
   it('lists every GPU and model page once, plus the static pages', () => {
     const expected = [
       '/', '/gpus', '/models',
-      '/vram/8gb', '/vram/12gb', '/vram/16gb', '/vram/24gb', '/vram/32gb', '/vram/48gb', '/vram/64gb', '/vram/96gb', '/vram/128gb',
-      '/primer', '/data/', '/privacy',
+      '/primer', '/privacy',
       ...gpusData.map((g) => `/gpu/${g.id}`),
       ...modelPages(modelsData).map((m) => `/model/${m.slug}`),
     ];
@@ -157,23 +156,14 @@ describe('sitemapEntries', () => {
 
   it('dates data-driven pages by the data release, and invents no date for the rest', () => {
     for (const e of entries) {
-      const fromData = e.path === '/' || ['/gpu', '/model', '/vram/', '/data'].some((p) => e.path.startsWith(p));
+      const fromData = e.path === '/' || ['/gpu', '/model', '/primer'].some((p) => e.path.startsWith(p));
       expect(e.lastmod, e.path).toBe(fromData ? '2026-11-13' : null);
     }
     expect(sitemapEntries([], [])[0].lastmod).toBe(DATA_UPDATED);
   });
 
-  it("lists the What's new index and each release, dated by the release", () => {
-    const releases = [{ date: '2026-11-13' }, { date: '2026-10-24' }];
-    const withNew = sitemapEntries([], [], '2026-11-13', releases);
-    const news = withNew.filter((e) => e.path.startsWith('/new'));
-    expect(news.map((e) => [e.path, e.lastmod])).toEqual([
-      ['/new/', '2026-11-13'],
-      ['/new/2026-11-13', '2026-11-13'],
-      ['/new/2026-10-24', '2026-10-24'],
-    ]);
-    // No releases, no index page
-    expect(paths.some((p) => p.startsWith('/new'))).toBe(false);
+  it('leaves out the moved pages, which are stubs', () => {
+    for (const p of paths) expect(p, p).not.toMatch(/^\/(vram|new|about)\b|^\/data\//);
   });
 });
 
@@ -273,8 +263,8 @@ describe('model page description', () => {
   });
 });
 
-describe('VRAM tier slugs', () => {
-  it('lists the searched-for sizes, smallest first', () => {
+describe('VRAM tier slugs (the old /vram/<size>gb pages, now stubs)', () => {
+  it('lists the sizes that had a page, smallest first', () => {
     expect(VRAM_TIERS).toEqual([8, 12, 16, 24, 32, 48, 64, 96, 128]);
   });
 

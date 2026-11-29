@@ -54,7 +54,10 @@ describe('routeOf', () => {
   it('maps every page of a dynamic route to one budget group', () => {
     expect(routeOf('gpu/rtx-4090.html', realBudgets.routes)).toBe('gpu/[slug]');
     expect(routeOf('index.html', realBudgets.routes)).toBe('home');
-    expect(routeOf('data/index.html', realBudgets.routes)).toBe('data');
+    // Moved pages share one tiny budget
+    for (const stub of ['data/index.html', 'about.html', 'new/index.html', 'new/2026-11-28.html', 'vram/16gb.html']) {
+      expect(routeOf(stub, realBudgets.routes), stub).toBe('stub');
+    }
     expect(routeOf('brand-new.html', realBudgets.routes)).toBeNull();
   });
 });

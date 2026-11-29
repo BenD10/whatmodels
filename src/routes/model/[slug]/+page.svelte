@@ -1,6 +1,8 @@
 <script>
   import { base } from '$app/paths';
+  import { afterNavigate } from '$app/navigation';
   import { TIGHT_FIT_CONTEXT_K, calcVramForContext, contextLabel, tokLabel } from '$lib/calculations.js';
+  import { fitOnHardware, hardwareParams, hardwareToolQuery } from '$lib/yourHardware.js';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
   import RunCommand from '$lib/components/RunCommand.svelte';
@@ -30,6 +32,31 @@
   let runnable = $derived(
     variants.map((variant) => ({ variant, run: runCommands(variant) })).filter((r) => r.run != null)
   );
+
+  // "On your GPU": links from the tool carry ?gpu= (with mem/qty) or ?vram=.
+  // Prerendering has no query string, so this runs in the browser. A GPU's
+  // specs come from the public dataset file, fetched only when a link names
+  // one, so the page itself carries no GPU table.
+  let hardware = $state.raw(null);
+  let onYours = $state.raw(null);
+  let gpuTable = null;
+  afterNavigate(async ({ to }) => {
+    const hw = to ? hardwareParams(to.url.searchParams) : null;
+    hardware = hw;
+    onYours = null;
+    if (hw?.gpuId && !gpuTable) {
+      try {
+        gpuTable = (await (await fetch(`${base}/data/gpus.json`)).json()).gpus;
+      } catch {
+        gpuTable = null;
+      }
+      if (hardware !== hw) return; // navigated again meanwhile
+    }
+    onYours = fitOnHardware(model, hw, gpuTable);
+    if (!onYours) hardware = null;
+    // Nothing to show (no or unknown hardware, failed fetch): give the reserved space back
+    if (!onYours) document.documentElement.classList.remove('has-hardware');
+  });
 
   // Shared with the preview image, so the two never disagree
   let facts = $derived(data.facts);
@@ -81,6 +108,8 @@
 
 <svelte:head>
   <title>{docTitle}</title>
+  <!-- Reserve the "On your GPU" line before hydration when the URL names hardware, so it doesn't shift the page -->
+  {@html '<script>if(/[?&](gpu|vram)=/.test(location.search))document.documentElement.classList.add("has-hardware")</script>'}
   <meta name="description" content={description} />
   <link rel="canonical" href="{SITE_URL}{path}" />
 
@@ -114,6 +143,21 @@
       {#each model.features as feat}
         <span class="badge feature feature-{feat}">{FEATURE_LABELS[feat] ?? feat}</span>
       {/each}
+    </div>
+    <div class="yours-slot">
+      {#if onYours}
+        <p class="yours yours-{onYours.status}" data-testid="on-your-gpu">
+          <strong>{hardware.gpuId ? 'On your' : 'With'} {onYours.label}:</strong>
+          {#if onYours.status === 'fits'}
+            runs well at {onYours.quantization}, with {contextLabel(onYours.maxCtxK)} context{#if onYours.tokPerSec != null}{' '}at {tokLabel(onYours.tokPerSec)}{/if}.
+          {:else if onYours.status === 'tight'}
+            a tight fit at {onYours.quantization}: {contextLabel(onYours.maxCtxK)} context{#if onYours.tokPerSec != null}, {tokLabel(onYours.tokPerSec)}{/if}.
+          {:else}
+            doesn't fit in {onYours.vram} GB; it needs {onYours.needGb.toFixed(1)} GB for {contextLabel(quotedContextK(model))} context.
+          {/if}
+          <a href="{base}/{hardwareToolQuery(hardware)}">Back to the tool</a>
+        </p>
+      {/if}
     </div>
     <p class="intro">
       {#if cheapest}
@@ -240,7 +284,7 @@
     {/if}
   </section>
 
-  <a class="cta" href="{base}/">Check your exact setup in the full tool →</a>
+  <a class="cta" href="{base}/{hardware ? hardwareToolQuery(hardware) : ''}">Check your exact setup in the full tool →</a>
 </article>
 
 <style>
@@ -339,6 +383,46 @@
   .intro,
   .note {
     color: var(--text-muted);
+  }
+
+  /* Space for the "On your GPU" line, held from first paint when the URL names hardware */
+  .yours-slot:empty {
+    display: none;
+  }
+
+  :global(html.has-hardware) .yours-slot {
+    display: block;
+    min-height: 2.9rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .yours {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.9rem;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .yours-fits {
+    background: var(--fits-dim);
+    border-color: var(--fits-border);
+  }
+
+  .yours-tight {
+    background: var(--tight-dim);
+    border-color: var(--tight-border);
+  }
+
+  .yours-noFit {
+    background: var(--no-fit-dim);
+    border-color: var(--no-fit-border);
+  }
+
+  .yours a {
+    margin-left: 0.25rem;
+    white-space: nowrap;
+    text-decoration: underline;
   }
 
   /* In muted body text: underline so it isn't told apart by colour alone */

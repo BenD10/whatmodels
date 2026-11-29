@@ -4,7 +4,9 @@
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { resetPageView } from '$lib/analytics.js';
-  import { DATA_UPDATED, FEED_PATH, NEW_PATH, SITE_URL, VRAM_TIERS, monthYearLabel, tierPath } from '$lib/pages.js';
+  import { DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_URL, monthYearLabel } from '$lib/pages.js';
+  import { DATASET_PAGE_PATH } from '$lib/dataset.js';
+  import { PRIMER_NAV_LABEL } from '$lib/titles.js';
   import { watchAnalyticsConsent } from '$lib/consent.js';
   import '../app.css';
 
@@ -48,9 +50,9 @@
   <div class="content-card">
     <nav>
       <a href="{base}/" class:active={isHome}>Tool</a>
-      <a href="{base}/primer" class:active={section('/primer')}>LLM Primer</a>
       <a href="{base}/gpus" class:active={section('/gpu')}>GPUs</a>
       <a href="{base}/models" class:active={section('/model')}>Models</a>
+      <a href="{base}/primer" class:active={section('/primer')}>{PRIMER_NAV_LABEL}</a>
     </nav>
     <main>
       {@render children()}
@@ -58,17 +60,12 @@
   </div>
 
   <footer>
-    <p class="tiers">
-      Best models by VRAM:
-      {#each VRAM_TIERS as t, i}{#if i > 0}{' '}·{' '}{/if}<a href="{base}{tierPath(t)}">{t} GB</a>{/each}
-    </p>
     <p>
-      Data last updated {monthYearLabel(DATA_UPDATED)}.
-      <a href="{base}{NEW_PATH}">What's new</a> ·
-      <a href="{base}/data/">Open dataset</a> ·
-      <a href="https://github.com/BenD10/whatmodels" target="_blank" rel="noopener">&#9829; GitHub</a> ·
+      Data updated {monthYearLabel(DATA_UPDATED)} (<a href="{base}{RELEASE_NOTES_PATH}">release notes</a>) ·
+      <a href="{base}{DATASET_PAGE_PATH}">Dataset</a> ·
+      <a href="https://github.com/BenD10/whatmodels" target="_blank" rel="noopener">GitHub</a> ·
       <a href="https://github.com/BenD10/whatmodels/issues" target="_blank" rel="noopener">Report an issue</a> ·
-      <a href="{base}/privacy">Privacy Policy</a>
+      <a href="{base}/privacy">Privacy</a>
     </p>
   </footer>
 </div>
@@ -175,19 +172,16 @@
     font-size: 0.8rem;
   }
 
-  footer .tiers {
-    margin-bottom: 0.5rem;
-  }
-
+  /* Links sit in a line of text: underlined, not told apart by colour alone */
   footer a {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
     transition: opacity 0.15s;
   }
 
   footer a:hover {
     opacity: 0.8;
-    text-decoration: underline;
   }
 
   @media (max-width: 600px) {

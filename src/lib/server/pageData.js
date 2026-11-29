@@ -7,9 +7,9 @@
  * browser code by accident.
  *
  * Pure functions over the data passed in; all maths comes from
- * calculations.js, pages.js and vram-tiers.js.
+ * calculations.js and pages.js.
  *
- * Pages with a ModelResults list (GPU and VRAM pages) still recompute it in
+ * Pages with a ModelResults list (GPU pages) still recompute it in
  * the browser when the visitor re-sorts it or switches a unified-memory
  * chip's memory option, so they get the model rows cut to
  * RESULT_MODEL_FIELDS (about 4 KiB gzipped) and the GPUs the list can
@@ -20,7 +20,7 @@
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, isBuyableGpu, summarizeResults, upgradeOptionsFor } from '../calculations.js';
 import { gpuPageFacts, largestGpuMemory, modelPageFacts, modelPages } from '../pages.js';
 import { pickFields, resultModels } from '../projections.js';
-import { nextTier, representativeBandwidth, tierPageFacts, tierUnlocks } from '../vram-tiers.js';
+import { releaseView } from '../releases.js';
 
 /**
  * The GPUs ModelResults can suggest for models that don't run well in `vram`
@@ -57,31 +57,6 @@ export function gpuPageData(gpu, models, gpus) {
     // Meta description and preview image: the prerendered (largest) config
     pageFacts: gpuPageFacts(gpu, models),
     upgrades: upgradesWithCounts(upgradeOptionsFor(gpu, gpus), models),
-  };
-}
-
-/**
- * Data for /vram/[size]. `facts` is tierPageFacts() without its results,
- * which the page rebuilds from `models` (it needs them for re-sorting anyway).
- * @param {number} size  GB
- * @param {Array} models  models.json
- * @param {Array} gpus  gpus.json
- */
-export function tierPageData(size, models, gpus) {
-  const { results, ...facts } = tierPageFacts(size, gpus, models);
-  const next = nextTier(size);
-  const unlocks = next == null
-    ? null
-    : tierUnlocks(models, { vram: size, bandwidth: facts.bandwidth }, { vram: next, bandwidth: representativeBandwidth(gpus, next) });
-  return {
-    size,
-    models: resultModels(models),
-    upgradeGpus: upgradeCandidates(gpus, size),
-    facts,
-    next,
-    // The page names the unlocked models and links them, nothing more
-    unlocks: unlocks && { count: unlocks.count, top: unlocks.top.map((m) => ({ name: m.name })) },
-    upgrades: upgradesWithCounts(upgradeOptionsFor({ vram_gb: size }, gpus), models),
   };
 }
 
@@ -138,6 +113,25 @@ export function modelIndexData(models) {
 }
 
 /**
+ * The release notes on /models: the newest release in full, and the earlier
+ * ones cut to what their compact entries show (names and links, no sizes).
+ * @param {Array} releases  releases.json, newest first
+ * @param {Array} models  models.json
+ * @param {Array} gpus  gpus.json
+ */
+export function releaseNotesData(releases, models, gpus) {
+  const [latest, ...past] = releases.map((r) => releaseView(r, models, gpus));
+  return {
+    latestRelease: latest,
+    pastReleases: past.map((r) => ({
+      ...pickFields(r, ['date', 'title', 'summary', 'dateLabel', 'countsLabel', 'corrections']),
+      models: r.models.map((m) => pickFields(m, ['name', 'slug'])),
+      gpus: r.gpus.map((g) => pickFields(g, ['id', 'name'])),
+    })),
+  };
+}
+
+/**
  * Data for /gpus: what the GPU list shows and sorts by.
  * @param {Array} gpus  gpus.json
  */
@@ -151,10 +145,10 @@ export function gpuIndexData(gpus) {
 }
 
 /**
- * Data for /data/: only the counts the docs page quotes.
+ * Data for /primer: only the counts its dataset section (#data) quotes.
  * @param {Array} models  models.json
  * @param {Array} gpus  gpus.json
  */
-export function datasetPageData(models, gpus) {
+export function primerPageData(models, gpus) {
   return { modelRows: models.length, modelCount: modelPages(models).length, gpuCount: gpus.length };
 }

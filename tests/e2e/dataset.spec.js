@@ -25,26 +25,34 @@ for (const [path, key, firstField] of [
   });
 }
 
-test('/data documents the dataset and links both files', async ({ page }) => {
-  await page.goto('/data/');
-  await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.locator('a.download')).toHaveCount(2);
+test('the primer documents the dataset in #data and links both files', async ({ page }) => {
+  await page.goto('/primer#data');
+  const section = page.locator('#data');
+  await expect(section.getByRole('heading', { level: 2, name: 'The data' })).toBeInViewport();
+  await expect(section.locator('a.download')).toHaveCount(2);
 
-  const types = await page.locator('script[type="application/ld+json"]').evaluateAll((els) =>
-    els.flatMap((el) => JSON.parse(el.textContent)['@graph']?.map((n) => n['@type']) ?? [])
+  // The Dataset structured data moved here with the docs
+  const graph = await page.locator('script[type="application/ld+json"]').evaluateAll((els) =>
+    els.flatMap((el) => JSON.parse(el.textContent)['@graph'] ?? [])
   );
-  expect(types).toEqual(expect.arrayContaining(['Dataset', 'BreadcrumbList']));
+  const dataset = graph.find((n) => n['@type'] === 'Dataset');
+  expect(dataset.url).toBe('https://whatmodelscanirun.com/primer#data');
+  expect(dataset.distribution.map((d) => d.contentUrl)).toEqual([
+    'https://whatmodelscanirun.com/data/models.json',
+    'https://whatmodelscanirun.com/data/gpus.json',
+  ]);
 
   // The field tables document exactly the published fields, in order
-  const documented = (i) => page.locator('table').nth(i).locator('tbody td:first-child').allTextContents();
+  const documented = (i) => section.locator('table').nth(i).locator('tbody td:first-child').allTextContents();
   const { models } = await (await page.request.get('/data/models.json')).json();
   const { gpus } = await (await page.request.get('/data/gpus.json')).json();
   expect(await documented(0)).toEqual(Object.keys(models[0]));
   expect(await documented(1)).toEqual(Object.keys(gpus[0]));
 });
 
-test('the footer links the dataset', async ({ page }) => {
+test('the footer links the dataset docs', async ({ page }) => {
   await page.goto('/');
-  await page.locator('footer').getByRole('link', { name: 'Open dataset' }).click();
-  await expect(page).toHaveURL(/\/data\/$/);
+  await page.locator('footer').getByRole('link', { name: 'Dataset' }).click();
+  await expect(page).toHaveURL(/\/primer#data$/);
+  await expect(page.locator('#data')).toBeInViewport();
 });

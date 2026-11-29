@@ -78,12 +78,15 @@ export function gpusIndexDescription(gpuCount) {
   return `Find your NVIDIA, AMD or Intel card or Apple chip among ${gpuCount} and see which local LLMs run well on it, with max context and tokens/sec. Free, no sign-up.`;
 }
 
+/** Nav label of /primer, which took in the dataset docs and the About page. */
+export const PRIMER_NAV_LABEL = 'How it works';
+
 /** Heading (h1, og:title) of /primer. */
-export const PRIMER_HEADING = 'How to run LLMs locally: VRAM, quantization and speed explained';
+export const PRIMER_HEADING = 'How it works: running LLMs locally, VRAM, quantization and speed';
 
 /** Meta description of /primer. */
 export const PRIMER_DESCRIPTION =
-  'A plain-English guide to running AI models on your own GPU: how much VRAM an LLM needs, what Q4_K_M and Q8_0 mean, why bandwidth sets speed, and context.';
+  'How much VRAM an LLM needs, what Q4_K_M means, why bandwidth sets speed, how our estimates are made, the open dataset, and who runs the site.';
 
 /**
  * Heading for a model page: the longest wording that fits in MAX_TITLE_CHARS,

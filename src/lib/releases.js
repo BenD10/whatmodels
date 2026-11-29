@@ -1,7 +1,7 @@
 /**
- * "What's new": the data releases in releases.json, as pages (/new/,
- * /new/<date>) and an RSS feed (/new.xml). Pure functions, shared by the
- * routes, the sitemap and the feed.
+ * The data releases in releases.json, as the release notes on /models (one
+ * #<date> anchor each) and an RSS feed (/new.xml). Pure functions, shared by
+ * /models, the feed and the stubs at the old /new/ URLs.
  *
  * releases.json holds one entry per data release, newest first:
  *   { date: "YYYY-MM-DD", title, summary,
@@ -12,9 +12,9 @@
  */
 
 import { calcVramForContext, contextLabel } from './calculations.js';
-import { FEED_PATH, NEW_PATH, SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, modelPages, quotedContextK, releasePath } from './pages.js';
+import { FEED_PATH, NEW_PATH, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, gpuShortName, gpuVramLabel, legacyReleasePath, modelPages, quotedContextK, releasePath } from './pages.js';
 
-export { FEED_PATH, NEW_PATH, releasePath };
+export { FEED_PATH, NEW_PATH, RELEASE_NOTES_PATH, legacyReleasePath, releasePath };
 
 export const FEED_TITLE = `${SITE_NAME} What's new`;
 export const FEED_DESCRIPTION = 'New local LLMs, GPUs and data corrections on What Models Can I Run?, one item per data release.';
@@ -178,12 +178,13 @@ export function feedItemHtml(view, siteUrl = SITE_URL) {
 export function buildFeed(views, siteUrl = SITE_URL) {
   const sorted = sortReleases(views);
   const items = sorted.map((v) => {
-    const url = `${siteUrl}${v.path}`;
+    // The guid stays the release's old /new/<date> URL (still a working stub),
+    // so moving the notes to /models didn't make readers re-show every item
     return `
     <item>
       <title>${escapeXml(`${v.title} (${v.dateLabel})`)}</title>
-      <link>${url}</link>
-      <guid isPermaLink="true">${url}</guid>
+      <link>${siteUrl}${v.path}</link>
+      <guid isPermaLink="true">${siteUrl}${legacyReleasePath(v.date)}</guid>
       <pubDate>${rfc822Date(v.date)}</pubDate>
       <description>${escapeXml(feedItemHtml(v, siteUrl))}</description>
     </item>`;
@@ -194,7 +195,7 @@ export function buildFeed(views, siteUrl = SITE_URL) {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(FEED_TITLE)}</title>
-    <link>${siteUrl}${NEW_PATH}</link>
+    <link>${siteUrl}${RELEASE_NOTES_PATH}</link>
     <description>${escapeXml(FEED_DESCRIPTION)}</description>
     <language>en</language>${lastBuild}
     <atom:link href="${siteUrl}${FEED_PATH}" rel="self" type="application/rss+xml" />${items.join('')}
