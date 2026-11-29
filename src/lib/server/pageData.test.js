@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
+import { homePageData, primerPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
 import releasesData from '../data/releases.json';
-import { releaseView } from '../releases.js';
+import { namesList, releaseView } from '../releases.js';
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, summarizeResults, upgradeOptionsFor } from '../calculations.js';
 import { gpuPageFacts, modelPageFacts, modelPages } from '../pages.js';
 import { resultModels } from '../projections.js';
@@ -111,6 +111,7 @@ describe('index pages', () => {
     const { models } = modelIndexData(modelsData);
     expect(models).toHaveLength(pages.length);
     expect(models[0]).toEqual({ slug: pages[0].slug, name: pages[0].name, minVramGb: calcVramForContext(pages[0].variants[0], TIGHT_FIT_CONTEXT_K) });
+    expect(modelIndexData(modelsData).tightContextLabel).toBe('16K');
   });
 
   it('/gpus gets every GPU with only the fields the list shows', () => {
@@ -124,6 +125,10 @@ describe('index pages', () => {
   it('/data/ gets row counts', () => {
     expect(primerPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
   });
+
+  it('home: one model per model page, and every GPU', () => {
+    expect(homePageData(modelsData, gpusData)).toEqual({ modelCount: pages.length, gpuCount: gpusData.length });
+  });
 });
 
 describe('releaseNotesData', () => {
@@ -131,6 +136,7 @@ describe('releaseNotesData', () => {
 
   it('gives the newest release in full and every earlier one, newest first', () => {
     expect(data.latestRelease).toEqual(releaseView(releasesData[0], modelsData, gpusData));
+    expect(data.latestNames).toBe(namesList(data.latestRelease.models.map((m) => m.name)));
     expect(data.pastReleases.map((r) => r.date)).toEqual(releasesData.slice(1).map((r) => r.date));
   });
 

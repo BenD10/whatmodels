@@ -187,6 +187,7 @@
 
   /* Home: a quiet line, not a box, until it is opened */
   .notify.compact {
+    margin-top: 1.25rem;
     padding: 0.75rem 1rem;
     border-color: var(--border);
     background: var(--surface);

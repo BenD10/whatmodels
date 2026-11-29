@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import releases from '$lib/data/releases.json';
-import { releaseDateLabel, releasePath } from '$lib/releases.js';
+import { releaseDateLabel } from '$lib/releases.js';
+import { releasePath } from '$lib/site.js';
 
 // Each release's page moved to its #<date> anchor in the release notes on
 // /models; the old URL is a stub to it.

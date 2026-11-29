@@ -10,7 +10,7 @@
  */
 
 import { bestVariantFor, calcMultiGpuResources, calcVramForContext, gpuConfigs, TIGHT_FIT_CONTEXT_K } from './calculations.js';
-import { gpuShortName, memOptionIndex } from './pages.js';
+import { gpuShortName, memOptionIndex } from './site.js';
 
 /**
  * What the URL asks for, validated like the tool does. `gpu` wins over `vram`.

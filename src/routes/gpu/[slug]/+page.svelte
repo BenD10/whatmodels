@@ -1,8 +1,10 @@
 <script>
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
-  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, contextLabel, gpuConfigs, isAppleUltra, summarizeResults, tokLabel, topModelsByScore } from '$lib/calculations.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, toolQuery } from '$lib/pages.js';
+  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, gpuConfigs, isAppleUltra, summarizeResults, topModelsByScore } from '$lib/calculations.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
+  import { gpuDescription, modelItemListLd } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelSlug, toolQuery } from '$lib/site.js';
   import { gpuCard, gpuOgPath } from '$lib/og.js';
   import { tierTarget } from '$lib/redirects.js';
   import ModelResults from '$lib/components/ModelResults.svelte';

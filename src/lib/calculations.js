@@ -307,26 +307,6 @@ export function calcOffloadPenalty(offloadRatio, bandwidth) {
   };
 }
 
-/**
- * Format a context value (in K tokens) for display.
- * @param {number} k  Context in K tokens
- * @returns {string}
- */
-export function contextLabel(k) {
-  if (k >= 1000) return `${(k / 1000).toFixed(0)}M`;
-  return `${k}K`;
-}
-
-/**
- * Format a tokens/sec value for display.
- * @param {number|null} tps  Tokens per second, or null
- * @returns {string|null}
- */
-export function tokLabel(tps) {
-  if (tps == null) return null;
-  return `~${tps} tok/s`;
-}
-
 /** Minimum MMLU score for the "Good" quality tier. */
 export const GOOD_QUALITY_MMLU = 67;
 

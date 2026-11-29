@@ -1,7 +1,7 @@
 <script>
   import { base } from '$app/paths';
-  import { tokLabel } from '$lib/calculations.js';
-  import { gpuShortName } from '$lib/pages.js';
+  import { tokLabel } from '$lib/format.js';
+  import { gpuShortName } from '$lib/site.js';
   import AmazonButton from './AmazonButton.svelte';
   import AffiliateDisclosure from './AffiliateDisclosure.svelte';
 

@@ -2,9 +2,8 @@
   import { base } from '$app/paths';
   import OgImage from '$lib/components/OgImage.svelte';
   import { AFFILIATE_DISCLOSURE } from '$lib/affiliate.js';
-  import { DATA_UPDATED, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, jsonLdScript } from '$lib/pages.js';
+  import { DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_NAME, SITE_URL, jsonLdScript } from '$lib/site.js';
   import { DATASET_DOCS_PATH, DATASET_PATHS, SCHEMA_VERSION, datasetLd } from '$lib/dataset.js';
-  import { FEED_PATH } from '$lib/releases.js';
   import { PRIMER_DESCRIPTION, PRIMER_HEADING, withSiteName } from '$lib/titles.js';
 
   // "How it works": the primer, how the numbers are made, the open dataset

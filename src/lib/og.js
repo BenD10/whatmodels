@@ -5,8 +5,8 @@
  * drawing itself (satori + resvg, build time only) is in $lib/server/og.
  */
 
-import { contextLabel } from './calculations.js';
-import { SITE_URL, gpuShortName, gpuVramLabel } from './pages.js';
+import { contextLabel } from './format.js';
+import { SITE_URL, gpuShortName, gpuVramLabel } from './site.js';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;

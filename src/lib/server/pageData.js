@@ -18,9 +18,11 @@
  */
 
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, isBuyableGpu, summarizeResults, upgradeOptionsFor } from '../calculations.js';
+
+import { contextLabel } from '../format.js';
 import { gpuPageFacts, largestGpuMemory, modelPageFacts, modelPages } from '../pages.js';
 import { pickFields, resultModels } from '../projections.js';
-import { releaseView } from '../releases.js';
+import { namesList, releaseView } from '../releases.js';
 
 /**
  * The GPUs ModelResults can suggest for models that don't run well in `vram`
@@ -104,6 +106,8 @@ export function modelPageData(model, gpus) {
  */
 export function modelIndexData(models) {
   return {
+    // The context the minimum VRAM is quoted at, as the intro says it ("16K")
+    tightContextLabel: contextLabel(TIGHT_FIT_CONTEXT_K),
     models: modelPages(models).map((m) => ({
       slug: m.slug,
       name: m.name,
@@ -123,6 +127,8 @@ export function releaseNotesData(releases, models, gpus) {
   const [latest, ...past] = releases.map((r) => releaseView(r, models, gpus));
   return {
     latestRelease: latest,
+    // "A, B and 3 more": the intro's link to the latest release
+    latestNames: namesList(latest.models.map((m) => m.name)),
     pastReleases: past.map((r) => ({
       ...pickFields(r, ['date', 'title', 'summary', 'dateLabel', 'countsLabel', 'corrections']),
       models: r.models.map((m) => pickFields(m, ['name', 'slug'])),
@@ -151,4 +157,15 @@ export function gpuIndexData(gpus) {
  */
 export function primerPageData(models, gpus) {
   return { modelRows: models.length, modelCount: modelPages(models).length, gpuCount: gpus.length };
+}
+
+/**
+ * Data for the home page's snippet: one model per model page (not per
+ * quantization), as the site's OG card counts them. Computed at prerender so
+ * the model rows stay out of the home page's first download.
+ * @param {Array} models  models.json
+ * @param {Array} gpus  gpus.json
+ */
+export function homePageData(models, gpus) {
+  return { modelCount: modelPages(models).length, gpuCount: gpus.length };
 }

@@ -4,7 +4,7 @@
  * and the count on the mobile "Filters (n)" button. Pure functions.
  */
 
-import { gpuShortName, toolQuery } from './pages.js';
+import { gpuShortName, toolQuery } from './site.js';
 
 /** GPU name with its memory, unless the name already says it: "RTX 4060 8 GB", "RTX 5060 Ti 16GB". */
 function gpuWithMemory(gpu, memGb) {

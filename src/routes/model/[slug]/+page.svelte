@@ -1,7 +1,8 @@
 <script>
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
-  import { TIGHT_FIT_CONTEXT_K, calcVramForContext, contextLabel, tokLabel } from '$lib/calculations.js';
+  import { TIGHT_FIT_CONTEXT_K, calcVramForContext } from '$lib/calculations.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
   import { fitOnHardware, hardwareParams, hardwareToolQuery } from '$lib/yourHardware.js';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
@@ -9,7 +10,8 @@
   import { trackRunCommandCopied } from '$lib/analytics.js';
   import { modelCard, modelOgPath } from '$lib/og.js';
   import { runCommands } from '$lib/runCommands.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, jsonLdScript, modelDescription, quotedContextK } from '$lib/pages.js';
+  import { modelDescription, quotedContextK } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, jsonLdScript } from '$lib/site.js';
   import { modelPageHeading, modelPageTitle } from '$lib/titles.js';
 
   // From +page.server.js: the model's variants, which GPUs run it (modelPageFacts) and the cheapest to buy

@@ -1,7 +1,7 @@
 <script>
   import { base } from '$app/paths';
-  import { contextLabel, tokLabel } from '$lib/calculations.js';
-  import { modelSlug } from '$lib/pages.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
+  import { modelSlug } from '$lib/site.js';
 
   /**
    * summary: summarizeResults(). showTopPicks (home): one-line alternatives to the

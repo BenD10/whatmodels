@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { VRAM_TIERS, parseTierSlug, tierSlug } from '$lib/pages.js';
+import { VRAM_TIERS, parseTierSlug, tierSlug } from '$lib/site.js';
 import { tierTarget } from '$lib/redirects.js';
 
 // The VRAM-tier pages were folded into the tool (?vram=N); each old URL is a

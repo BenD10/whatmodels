@@ -2,24 +2,21 @@
   import { browser } from '$app/environment';
   import { afterNavigate, replaceState } from '$app/navigation';
   import gpus from '$lib/data/gpus.json';
-  // models.json cut to the fields the results read, at build time (vite.config.js)
-  import models from 'virtual:result-models';
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
-  import { memOptionIndex, memParam } from '$lib/pages.js';
+  import { memOptionIndex, memParam } from '$lib/site.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
   import { deviceClass, trackResultsSeen } from '$lib/analytics.js';
   import { hardwareQuery, hardwareShortName, hardwareSummary } from '$lib/hardware.js';
   import { tick } from 'svelte';
   import GpuInput from '$lib/components/GpuInput.svelte';
-  import ModelResults from '$lib/components/ModelResults.svelte';
-  import TopPick from '$lib/components/TopPick.svelte';
-  import RowRun from '$lib/components/RowRun.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
+  import { loadHomeResults, prefetchHomeResultsWhenIdle } from '$lib/homeResults.js';
 
-  // Counts come from the data so the snippet stays true after each release. One
-  // model page per name: counted from the slim rows, so models.json stays out
-  // of the home page's JS (projections.test.js checks the two counts agree)
-  const description = homeDescription({ modelCount: new Set(models.map((m) => m.name)).size, gpuCount: gpus.length });
+  let { data } = $props();
+
+  // Counts come from the data at prerender (+page.server.js), so the snippet
+  // stays true after each release without the model rows in this page's JS
+  const description = $derived(homeDescription(data));
 
   /** Validate and sanitize URL query parameters */
   function parseUrlParams(params) {
@@ -137,6 +134,14 @@
 
   const initialHw = computeInitialHardware(urlParams);
 
+  // The answer is its own chunk ($lib/homeResults.js): a shared link fetches
+  // it now, alongside hydration; a plain visit once the browser is idle
+  let HomeResults = $state(null);
+  if (browser) {
+    if (initialHw.vram != null) loadHomeResults().then((c) => (HomeResults = c));
+    else prefetchHomeResultsWhenIdle();
+  }
+
   let vram = $state(initialHw.vram);
   let bandwidth = $state(initialHw.bandwidth);
   let minContextK = $state(urlParams.contextK !== '' ? Number(urlParams.contextK) : null);
@@ -153,6 +158,11 @@
 
   // The hardware in words and as a query for model links
   let memGb = $derived(gpu?.vram_options ? (gpu.vram_options[Number(memIdx)]?.vram_gb ?? null) : (gpu?.vram_gb ?? null));
+  // Hardware set before the idle prefetch finished: load it now
+  $effect(() => {
+    if (vram != null && !HomeResults) loadHomeResults().then((c) => (HomeResults = c));
+  });
+
   let hwSummary = $derived(hardwareSummary({ gpu, memGb, vram, quantity: gpuQuantity, systemRamGB }));
   let hwName = $derived(vram != null ? hardwareShortName({ gpu, memGb, vram }) : null);
   let linkQuery = $derived(hardwareQuery({ gpu, memIdx, manualVram }));
@@ -306,22 +316,17 @@
 
   <section class="results-section" id="results">
     <h2>Results</h2>
-    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery}>
-      {#snippet answer(pick, href)}
-        <TopPick {pick} hardware={hwName} {href} speedKnown={bandwidth != null} {sortBy} />
-      {/snippet}
-      {#snippet rowRun(group)}
-        <RowRun {group} />
-      {/snippet}
-    </ModelResults>
-    {#if vram != null}
-      <!-- The email alert: one line after the whole answer. Loaded on demand: it
-           is never in the first screen, and keeps its code out of the home JS. -->
-      {#await import('$lib/components/NotifySignup.svelte') then { default: NotifySignup }}
-        <div class="after-results">
-          <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" compact />
-        </div>
-      {/await}
+    {#if vram == null}
+      <section class="empty">
+        <p>Select a GPU or enter your VRAM to see which models you can run.</p>
+      </section>
+    {:else if HomeResults}
+      <HomeResults {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
+    {:else}
+      <!-- Hardware is set and the results chunk is on its way. GpuInput drops
+           html.hw-preset on mount, so this keeps the answer's room reserved
+           until it renders -->
+      <p class="empty pending" role="status">Working out what runs on your hardware…</p>
     {/if}
   </section>
 
@@ -339,13 +344,23 @@
   }
 
   /* Opened from a shared link: reserve the answer's room before it renders, so
-     nothing below it (the footer) jumps when the results arrive */
+     nothing below it (the footer) jumps when the results arrive. Before
+     hydration the head script's class does it; after, the pending placeholder */
   :global(html.hw-preset) .results-section {
     min-height: 100vh;
   }
 
-  .after-results {
-    margin-top: 1.25rem;
+  .pending {
+    min-height: 100vh;
+  }
+
+  .empty {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
   }
 
   h2 {

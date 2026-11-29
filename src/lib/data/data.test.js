@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import models from './models.json';
 import gpus from './gpus.json';
 import releases from './releases.json';
-import { DATA_UPDATED } from '../pages.js';
+import { DATA_UPDATED } from '../site.js';
 
 // ---------------------------------------------------------------------------
 // Allowed values

@@ -1,12 +1,14 @@
 <script>
   import { base } from '$app/paths';
-  import { TIGHT_FIT_CONTEXT_K, ALMOST_FITS_FACTOR, contextLabel, tokLabel, bucketModels, cheapestGpusFor, groupByBestStatus, splitAlmostFits, summarizeResults, topPick } from '$lib/calculations.js';
+  import { TIGHT_FIT_CONTEXT_K, ALMOST_FITS_FACTOR, bucketModels, cheapestGpusFor, groupByBestStatus, splitAlmostFits, summarizeResults, topPick } from '$lib/calculations.js';
+  import { contextLabel, tokLabel } from '$lib/format.js';
   import { trackFilterChanged } from '$lib/analytics.js';
-  import { modelSlug } from '$lib/pages.js';
+  import { modelSlug } from '$lib/site.js';
   import ResultsSummary from '$lib/components/ResultsSummary.svelte';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
 
   // models: rows with at least RESULT_MODEL_FIELDS ($lib/projections.js); gpus: the GPUs to suggest upgrades from.
+  // Renders nothing until vram is set: the home page shows its own prompt before then.
   // showTopPicks (the home tool): the top pick and one-line alternatives. The page
   // renders the pick with the `answer` snippet (pick, href) and each card's run
   // commands with `rowRun` (group), so the landing pages don't ship that code.
@@ -317,11 +319,7 @@
   {/if}
 {/snippet}
 
-{#if results == null}
-  <section class="empty">
-    <p>Select a GPU or enter your VRAM to see which models you can run.</p>
-  </section>
-{:else}
+{#if results != null}
   <section class="results">
     <p class="summary" use:watchSeen={!pick && groupedFits.length === 0}>
       <strong>{summary.runs}</strong> of {summary.total} models run on
@@ -389,15 +387,6 @@
 {/if}
 
 <style>
-  .empty {
-    padding: 2rem;
-    text-align: center;
-    color: var(--text-muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-
   .results {
     display: flex;
     flex-direction: column;

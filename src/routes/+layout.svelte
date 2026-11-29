@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { resetPageView } from '$lib/analytics.js';
-  import { DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_URL, monthYearLabel } from '$lib/pages.js';
+  import { DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_URL, monthYearLabel } from '$lib/site.js';
   import { DATASET_PAGE_PATH } from '$lib/dataset.js';
   import { PRIMER_NAV_LABEL } from '$lib/titles.js';
   import { watchAnalyticsConsent } from '$lib/consent.js';

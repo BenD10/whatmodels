@@ -1,5 +1,6 @@
 <script>
-  import { contextLabel, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL } from '$lib/calculations.js';
+  import { TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL } from '$lib/calculations.js';
+  import { contextLabel } from '$lib/format.js';
   import { runCommands } from '$lib/runCommands.js';
   import { trackRunCommandCopied } from '$lib/analytics.js';
   import { rowId } from '$lib/projections.js';

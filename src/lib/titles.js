@@ -6,9 +6,9 @@
  * pages.js so title wording can change on its own.
  */
 
-import { SITE_NAME, firstThatFits } from './pages.js';
+import { SITE_NAME, firstThatFits } from './site.js';
 
-export { MAX_DESCRIPTION_CHARS } from './pages.js';
+export { MAX_DESCRIPTION_CHARS } from './site.js';
 
 /** Longest heading before the site suffix, so search results don't truncate it. */
 export const MAX_TITLE_CHARS = 65;

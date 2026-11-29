@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { HOME_MODEL_FIELDS, RESULT_MODEL_FIELDS, homeModels as homeRows, modelRowId, packColumns, pickFields, resultModels, rowId, unpackColumns } from './projections.js';
 import { bucketModels, cheapestGpusFor, gpuConfigs, groupByBestStatus, splitAlmostFits, summarizeResults, topModelsByScore, topPick } from './calculations.js';
 import { runCommands } from './runCommands.js';
-import { modelItemListLd, modelPages } from './pages.js';
+import { modelItemListLd } from './pages.js';
 import homeModels from 'virtual:result-models';
 import modelsData from './data/models.json';
 import gpusData from './data/gpus.json';
@@ -90,13 +90,6 @@ function homeOnlyOutputs(rows, s) {
     almost: splitAlmostFits(groupByBestStatus(results).noFit, s.vram),
   };
 }
-
-describe('home page model count', () => {
-  it('counts the same models from the slim rows as modelPages() does from models.json', () => {
-    // The home description counts distinct names in virtual:result-models
-    expect(new Set(homeModels.map((m) => m.name)).size).toBe(modelPages(modelsData).length);
-  });
-});
 
 describe('resultModels', () => {
   it('keeps only RESULT_MODEL_FIELDS, in that order, and leaves absent fields absent', () => {

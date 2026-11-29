@@ -1,43 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  calcMaxContext,
-  calcMaxContextWithOffload,
-  calcMultiGpuResources,
-  calcOffloadConfig,
-  calcOffloadPenalty,
-  calcTokPerSec,
-  contextLabel,
-  tokLabel,
-  qualityTier,
-  codingQualityTier,
-  bucketModels,
-  groupVariants,
-  calcVramForContext,
-  gpuConfigs,
-  topModelsByScore,
-  bestVariantFor,
-  gpusForModel,
-  summarizeResults,
-  groupByBestStatus,
-  cheapestGpusFor,
-  upgradeOptionsFor,
-  MIN_UPGRADE_VRAM_GB,
-  GOOD_QUALITY_MMLU,
-  INFERENCE_OVERHEAD_GB,
-  GIB_IN_GB,
-  MOE_TOKEN_OVERHEAD_MS,
-  APPLE_ULTRA_BANDWIDTH_EFFICIENCY,
-  effectiveBandwidth,
-  isAppleUltra,
-  TIGHT_FIT_CONTEXT_K,
-  MAX_OFFLOAD_RATIO,
-  ALMOST_FITS_FACTOR,
-  TOP_PICK_MIN_TOK_PER_SEC,
-  TOP_PICK_FALLBACK_POOL,
-  shortfallGB,
-  splitAlmostFits,
-  topPick,
-} from './calculations.js';
+import { calcMaxContext, calcMaxContextWithOffload, calcMultiGpuResources, calcOffloadConfig, calcOffloadPenalty, calcTokPerSec, qualityTier, codingQualityTier, bucketModels, groupVariants, calcVramForContext, gpuConfigs, topModelsByScore, bestVariantFor, gpusForModel, summarizeResults, groupByBestStatus, cheapestGpusFor, upgradeOptionsFor, MIN_UPGRADE_VRAM_GB, GOOD_QUALITY_MMLU, INFERENCE_OVERHEAD_GB, GIB_IN_GB, MOE_TOKEN_OVERHEAD_MS, APPLE_ULTRA_BANDWIDTH_EFFICIENCY, effectiveBandwidth, isAppleUltra, TIGHT_FIT_CONTEXT_K, MAX_OFFLOAD_RATIO, ALMOST_FITS_FACTOR, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL, shortfallGB, splitAlmostFits, topPick } from './calculations.js';
 import allGpus from './data/gpus.json';
 
 // ---------------------------------------------------------------------------
@@ -521,42 +483,6 @@ describe('calcMultiGpuResources', () => {
       vram: 48,
       bandwidth: null,
     });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// contextLabel
-// ---------------------------------------------------------------------------
-
-describe('contextLabel', () => {
-  it('formats small values as K', () => {
-    expect(contextLabel(4)).toBe('4K');
-    expect(contextLabel(32)).toBe('32K');
-    expect(contextLabel(128)).toBe('128K');
-  });
-
-  it('formats values >= 1000 as M', () => {
-    expect(contextLabel(1000)).toBe('1M');
-    expect(contextLabel(2000)).toBe('2M');
-  });
-
-  it('formats 0 correctly', () => {
-    expect(contextLabel(0)).toBe('0K');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// tokLabel
-// ---------------------------------------------------------------------------
-
-describe('tokLabel', () => {
-  it('returns null for null input', () => {
-    expect(tokLabel(null)).toBeNull();
-  });
-
-  it('formats a value with ~ prefix and tok/s suffix', () => {
-    expect(tokLabel(50)).toBe('~50 tok/s');
-    expect(tokLabel(120)).toBe('~120 tok/s');
   });
 });
 
