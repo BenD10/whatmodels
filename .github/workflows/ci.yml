@@ -89,9 +89,10 @@ jobs:
 
       # Dependency review only looks at dependencies a PR changes; this also
       # catches new advisories against packages already in the lockfile.
-      # Gated at high: the current moderate/low advisories are all in
-      # build-time devDependencies and are tracked by Dependabot alerts.
-      - run: npm audit --audit-level=high
+      # Gated at high: moderate/low advisories are tracked by Dependabot alerts.
+      # High advisories that don't apply to a static site are allowlisted, each
+      # with a reason and an expiry date, in scripts/audit/allowlist.js.
+      - run: node scripts/audit/check-audit.js
 
   dependency-review:
     name: Dependency review

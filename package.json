@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:perf": "playwright test tests/e2e/perf.spec.js && node scripts/perf/check-budgets.js --report",
-    "perf:budgets": "node scripts/perf/check-budgets.js --report"
+    "perf:budgets": "node scripts/perf/check-budgets.js --report",
+    "audit:check": "node scripts/audit/check-audit.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
