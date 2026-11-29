@@ -20,7 +20,22 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
+/** VRAM by hand: "Other" opens the box for any value. */
+async function openVramOther(page) {
+  await page.getByRole('button', { name: 'Other VRAM amount' }).click();
+  await expect(page.locator('#vram-manual')).toBeFocused();
+}
+
+test('a VRAM chip sends one manual_vram_entered, like typing it', async ({ page }) => {
+  await page.getByRole('button', { name: '24 GB VRAM' }).click();
+  await expect(page.locator('.overview')).toBeVisible();
+  expect(await captures(page, 'manual_vram_entered')).toEqual([{ vram_gb: 24 }]);
+  await page.waitForTimeout(1000);
+  expect(await captures(page, 'manual_vram_entered')).toEqual([{ vram_gb: 24 }]);
+});
+
 test('typing a multi-digit VRAM sends one manual_vram_entered with the final value', async ({ page }) => {
+  await openVramOther(page);
   await page.locator('#vram-manual').pressSequentially('24.5', { delay: 50 });
   // Results update live, before the event is sent
   await expect(page.locator('.overview')).toBeVisible();
@@ -31,6 +46,7 @@ test('typing a multi-digit VRAM sends one manual_vram_entered with the final val
 });
 
 test('blurring the VRAM field sends the pending event at once, without a duplicate later', async ({ page }) => {
+  await openVramOther(page);
   const input = page.locator('#vram-manual');
   await input.pressSequentially('16');
   await input.blur();
@@ -39,8 +55,16 @@ test('blurring the VRAM field sends the pending event at once, without a duplica
   expect(await captures(page, 'manual_vram_entered')).toEqual([{ vram_gb: 16 }]);
 });
 
-test('spinner steps on system RAM coalesce into one filter_changed', async ({ page }) => {
+test('picking a system RAM size sends one filter_changed', async ({ page }) => {
   await openFilters(page);
+  await page.locator('#system-ram-select').selectOption('32');
+  expect(await filterEvents(page, 'system_ram')).toEqual([{ filter_name: 'system_ram', value: 32 }]);
+  await expect(page).toHaveURL(/[?&]ram=32\b/);
+});
+
+test('spinner steps on an Other system RAM coalesce into one filter_changed', async ({ page }) => {
+  await openFilters(page);
+  await page.locator('#system-ram-select').selectOption('other');
   const input = page.locator('#system-ram');
   await input.focus();
   for (let i = 0; i < 4; i++) await input.press('ArrowUp');
@@ -48,22 +72,26 @@ test('spinner steps on system RAM coalesce into one filter_changed', async ({ pa
   await expect.poll(() => filterEvents(page, 'system_ram')).toEqual([{ filter_name: 'system_ram', value: 4 }]);
 });
 
-test('GPU quantity changes coalesce, and returning to the start value sends nothing', async ({ page }) => {
-  await page.locator('#vram-manual').fill('24');
-  await openFilters(page);
+test('the GPU count sends one filter_changed per pick, and repeating a value sends nothing', async ({ page }) => {
+  await page.getByRole('button', { name: '24 GB VRAM' }).click();
+  await page.getByRole('button', { name: '+ I have more than one' }).click();
   const qty = page.locator('#gpu-quantity');
-  await qty.focus();
-  await qty.press('ArrowUp');
-  await qty.press('ArrowUp');
-  await expect(qty).toHaveValue('3');
-  await expect(page.locator('.quantity-hint')).toBeVisible();
-  await expect.poll(() => filterEvents(page, 'gpu_quantity')).toEqual([{ filter_name: 'gpu_quantity', value: 3 }]);
-
-  // 3 → 2 → 3 within one burst: final value equals the last one sent
-  await qty.press('ArrowDown');
-  await qty.press('ArrowUp');
-  await page.waitForTimeout(1200);
+  await expect(qty).toBeFocused();
+  await qty.selectOption('3');
+  await expect(page.locator('.quantity-hint')).toHaveText('= 72 GB');
   expect(await filterEvents(page, 'gpu_quantity')).toEqual([{ filter_name: 'gpu_quantity', value: 3 }]);
+  await qty.selectOption('2');
+  await qty.selectOption('2');
+  expect(await filterEvents(page, 'gpu_quantity')).toEqual([
+    { filter_name: 'gpu_quantity', value: 3 },
+    { filter_name: 'gpu_quantity', value: 2 },
+  ]);
+});
+
+test('a use-case chip sends use_case_selected', async ({ page }) => {
+  await page.getByRole('button', { name: 'Coding', exact: true }).click();
+  await page.getByRole('button', { name: 'Images', exact: true }).click();
+  expect(await captures(page, 'use_case_selected')).toEqual([{ use_case: 'coding' }, { use_case: 'images' }]);
 });
 
 test('results_seen fires once, when the answer comes into view, with the hardware and device', async ({ page }, testInfo) => {
@@ -76,7 +104,7 @@ test('results_seen fires once, when the answer comes into view, with the hardwar
 
   // Changing the hardware doesn't send another one in the same page view
   await page.goto('/');
-  await page.locator('#vram-manual').fill('12');
+  await page.getByRole('button', { name: '12 GB VRAM' }).click();
   await page.locator('.top-pick').scrollIntoViewIfNeeded();
   await expect.poll(() => captures(page, 'results_seen')).toHaveLength(1);
   expect((await captures(page, 'results_seen'))[0]).toMatchObject({ vram_gb: 12, gpu_id: null, hardware: 'manual', from_url: false });

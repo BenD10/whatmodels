@@ -33,6 +33,12 @@
     { value: 100, label: '100 tok/s' },
   ];
 
+  // Common VRAM sizes as one-tap chips; "Other" opens a box for any value
+  const VRAM_CHIPS = [6, 8, 12, 16, 24, 32, 48, 64, 96, 128];
+  // System RAM sizes; "Other" opens a box for any value
+  const RAM_CHOICES = [16, 32, 64, 96, 128];
+  const QUANTITY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8];
+
   const FEATURE_OPTIONS = [
     { id: 'vision', label: 'Vision' },
     { id: 'reasoning', label: 'Reasoning' },
@@ -58,6 +64,9 @@
     // and the results instead of the form, until "Change"
     presetFromUrl = false,
     hwSummary = null,
+    // The use-case chip raises the context minimum above this field's: say so
+    // under it ("Coding asks for at least 128K")
+    contextNote = null,
     onstatechange = () => {},
     // A GPU (or a chip's memory size) was picked: the page can bring the results into view
     onhardwarepicked = () => {},
@@ -88,6 +97,18 @@
   let featureSelection = $state(untrack(() => (initialFeatures.length > 0 ? [...initialFeatures] : [])));
   let systemRamInput = $state(untrack(() => initialSystemRam));
   let gpuQuantity = $state(untrack(() => initialGpuQuantity !== '' ? Number(initialGpuQuantity) : 1));
+
+  // A VRAM that isn't one of the chips (from the URL, or typed) shows in the Other box
+  let vramOther = $state(untrack(() => initialManualVram !== '' && !VRAM_CHIPS.includes(Number(initialManualVram))));
+  let vramOtherInput = $state();
+  // The RAM select: '' (none), one of RAM_CHOICES, or 'other' with systemRamInput typed
+  let ramChoice = $state(untrack(() => {
+    if (initialSystemRam === '') return '';
+    return RAM_CHOICES.includes(Number(initialSystemRam)) ? String(Number(initialSystemRam)) : 'other';
+  }));
+  let ramOtherInput = $state();
+  // The GPU count stays behind "+ I have more than one" unless the link has several
+  let quantityOpen = $state(untrack(() => Number(initialGpuQuantity) > 1));
 
   // Number inputs update the results on every keystroke, but are tracked once per
   // change: after a quiet period, or straight away on blur (see createInputTracker).
@@ -144,6 +165,7 @@
 
   function onGpuChange() {
     manualVram = '';
+    vramOther = false;
     selectedMemoryIdx = '';
     const gpu = selectedGpu;
     if (!gpu) {
@@ -198,6 +220,37 @@
     fireStateChange();
   }
 
+  // A chip is the same as typing that VRAM by hand, sent as one event
+  function pickVram(v) {
+    vramOther = false;
+    manualVram = String(v);
+    onManualInput();
+    manualVramTracker.flush();
+  }
+
+  async function pickVramOther() {
+    vramOther = true;
+    await tick();
+    vramOtherInput?.focus();
+  }
+
+  function onRamChoice() {
+    if (ramChoice === 'other') {
+      onSystemRamInput();
+      tick().then(() => ramOtherInput?.focus());
+      return;
+    }
+    systemRamInput = ramChoice;
+    onSystemRamInput();
+    systemRamTracker.flush();
+  }
+
+  async function openQuantity() {
+    quantityOpen = true;
+    await tick();
+    document.getElementById('gpu-quantity')?.focus();
+  }
+
   function onContextChange() {
     minContextK = contextSelection === '' ? null : Number(contextSelection);
     trackFilterChanged('min_context', minContextK);
@@ -206,7 +259,8 @@
 
   // Speed needs the GPU's bandwidth: with VRAM entered by hand the filter can't apply
   let speedApplies = $derived(vram == null || bandwidth != null);
-  let filterCount = $derived(activeFilterCount({ minContextK, minTokPerSec, speedApplies, requiredFeatures, systemRamGB, quantity: gpuQuantity }));
+  // The GPU count is part of the hardware now, not a filter
+  let filterCount = $derived(activeFilterCount({ minContextK, minTokPerSec, speedApplies, requiredFeatures, systemRamGB }));
 
   function onSpeedChange() {
     minTokPerSec = speedSelection === '' ? null : Number(speedSelection);
@@ -231,6 +285,7 @@
     gpuQuantity = Math.max(1, Math.min(8, Math.floor(Number(gpuQuantity) || 1)));
     applyMultiGpu();
     quantityTracker.update(gpuQuantity);
+    quantityTracker.flush();
     fireStateChange();
   }
 
@@ -323,21 +378,59 @@
         </div>
       {/if}
 
-      <span class="divider">or</span>
+    </div>
 
-      <div class="field vram-field">
-        <label for="vram-manual">VRAM (GB)</label>
-        <input
-          id="vram-manual"
-          type="number"
-          min="0"
-          step="0.5"
-          placeholder="e.g. 8"
-          bind:value={manualVram}
-          oninput={onManualInput}
-          onblur={manualVramTracker.flush}
-        />
+    <div class="field vram-field" role="group" aria-labelledby="vram-label">
+      <span class="label" id="vram-label">Or pick your VRAM (GB)</span>
+      <div class="chips">
+        {#each VRAM_CHIPS as v}
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={!vramOther && manualVram !== '' && Number(manualVram) === v}
+            aria-label="{v} GB VRAM"
+            onclick={() => pickVram(v)}
+          >{v}</button>
+        {/each}
+        <button type="button" class="chip" aria-pressed={vramOther} aria-label="Other VRAM amount" onclick={pickVramOther}>Other</button>
+        {#if vramOther}
+          <span class="other-wrap">
+            <input
+              id="vram-manual"
+              type="number"
+              min="0"
+              step="0.5"
+              placeholder="e.g. 20"
+              aria-label="VRAM in GB"
+              bind:this={vramOtherInput}
+              bind:value={manualVram}
+              oninput={onManualInput}
+              onblur={manualVramTracker.flush}
+            />
+            <span class="input-suffix">GB</span>
+          </span>
+        {/if}
       </div>
+    </div>
+
+    <div class="quantity-row">
+      {#if quantityOpen}
+        <div class="field quantity-field">
+          <label for="gpu-quantity">Number of GPUs</label>
+          <div class="quantity-wrap">
+            <select id="gpu-quantity" bind:value={gpuQuantity} onchange={onQuantityChange}>
+              {#each QUANTITY_CHOICES as n}
+                <option value={n}>×{n}</option>
+              {/each}
+            </select>
+            {#if gpuQuantity > 1 && vram != null}
+              <span class="quantity-hint">= {vram} GB</span>
+            {/if}
+          </div>
+        </div>
+      {:else}
+        <button type="button" class="more-gpus" aria-expanded="false" onclick={openQuantity}>+ I have more than one</button>
+      {/if}
     </div>
 
     <!-- On phones the filters fold behind this button; on wider screens they always show -->
@@ -355,11 +448,14 @@
     <div class="row filters" id="filters" class:open={filtersOpen}>
       <div class="field">
         <label for="context-select">Minimum context window</label>
-        <select id="context-select" bind:value={contextSelection} onchange={onContextChange}>
+        <select id="context-select" aria-describedby={contextNote ? 'context-hint' : undefined} bind:value={contextSelection} onchange={onContextChange}>
           {#each CONTEXT_OPTIONS as opt}
             <option value={opt.value ?? ''}>{opt.label}</option>
           {/each}
         </select>
+        {#if contextNote}
+          <span class="field-hint" id="context-hint">{contextNote}</span>
+        {/if}
       </div>
 
       <div class="field">
@@ -386,7 +482,7 @@
       </div>
 
       <div class="field ram-field">
-        <label for="system-ram">
+        <label for="system-ram-select">
           System RAM
           <span class="optional-label">(optional)</span>
           <span class="tooltip-wrap" tabindex="0" role="button" aria-label="What is system RAM offloading?">
@@ -395,40 +491,30 @@
           </span>
         </label>
         <div class="ram-input-wrap">
-          <input
-            id="system-ram"
-            type="number"
-            min="0"
-            step="1"
-            placeholder="e.g. 32"
-            bind:value={systemRamInput}
-            oninput={onSystemRamInput}
-            onblur={systemRamTracker.flush}
-          />
-          <span class="input-suffix">GB</span>
+          <select id="system-ram-select" bind:value={ramChoice} onchange={onRamChoice}>
+            <option value="">None</option>
+            {#each RAM_CHOICES as r}
+              <option value={String(r)}>{r} GB</option>
+            {/each}
+            <option value="other">Other…</option>
+          </select>
+          {#if ramChoice === 'other'}
+            <input
+              id="system-ram"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="e.g. 48"
+              aria-label="System RAM in GB"
+              bind:this={ramOtherInput}
+              bind:value={systemRamInput}
+              oninput={onSystemRamInput}
+              onblur={systemRamTracker.flush}
+            />
+            <span class="input-suffix">GB</span>
+          {/if}
         </div>
       </div>
-
-      {#if selectedGpuId || manualVram}
-        <div class="field quantity-field">
-          <label for="gpu-quantity">Number of GPUs</label>
-          <div class="quantity-wrap">
-            <input
-              id="gpu-quantity"
-              type="number"
-              min="1"
-              max="8"
-              step="1"
-              bind:value={gpuQuantity}
-              oninput={onQuantityChange}
-              onblur={quantityTracker.flush}
-            />
-            {#if gpuQuantity > 1}
-              <span class="quantity-hint">= {vram != null ? vram : '?'} GB</span>
-            {/if}
-          </div>
-        </div>
-      {/if}
     </div>
 
   </div>
@@ -464,27 +550,91 @@
     justify-content: space-between;
   }
 
+  /* Top-aligned, so a hint under one filter doesn't push the others down */
+  .filters {
+    align-items: flex-start;
+  }
+
   .gpu-field {
     flex: 1;
     min-width: 0;
   }
 
-  .vram-field {
-    flex-shrink: 0;
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
   }
 
-  .quantity-field {
-    flex-shrink: 0;
+  .chip {
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .chip:hover,
+  .chip:focus-visible {
+    border-color: var(--accent);
+  }
+
+  .chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .chip[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-color: var(--accent);
+  }
+
+  .other-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .other-wrap input[type="number"] {
+    width: 6.5rem;
+  }
+
+  .quantity-row {
+    display: flex;
+  }
+
+  .more-gpus {
+    padding: 0.2rem 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .more-gpus:hover {
+    text-decoration: underline;
+  }
+
+  .quantity-field select {
+    min-width: 0;
+    width: 5.5rem;
   }
 
   .quantity-wrap {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-  }
-
-  .quantity-wrap input[type="number"] {
-    width: 60px;
   }
 
   .quantity-hint {
@@ -499,7 +649,8 @@
     gap: 0.3rem;
   }
 
-  label {
+  label,
+  .label {
     font-size: 0.8rem;
     font-weight: 500;
     color: var(--text-muted);
@@ -527,12 +678,6 @@
 
   input[type="number"] {
     width: 110px;
-  }
-
-  .divider {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-    padding-bottom: 0.55rem;
   }
 
   .optional-label {
@@ -610,8 +755,13 @@
     gap: 0.35rem;
   }
 
+  .ram-input-wrap select {
+    min-width: 0;
+    width: 7.5rem;
+  }
+
   .ram-input-wrap input[type="number"] {
-    width: 80px;
+    width: 6.5rem;
   }
 
   .input-suffix {
@@ -720,20 +870,7 @@
       align-items: stretch;
     }
 
-    .gpu-field,
-    .vram-field {
-      width: 100%;
-    }
-
-    .vram-field {
-      flex-shrink: 1;
-    }
-
-    .quantity-field {
-      flex-shrink: 1;
-    }
-
-    .quantity-wrap input[type="number"] {
+    .gpu-field {
       width: 100%;
     }
 
@@ -746,13 +883,19 @@
       width: 100%;
     }
 
-    .ram-input-wrap input[type="number"] {
-      width: 100%;
+    .ram-input-wrap select {
+      flex: 1;
+      width: auto;
     }
 
-    .divider {
-      text-align: center;
-      padding: 0.25rem 0;
+    .ram-input-wrap input[type="number"] {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+
+    .quantity-field select {
+      width: 5.5rem;
     }
 
     .field {
