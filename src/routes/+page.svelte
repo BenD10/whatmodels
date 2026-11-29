@@ -8,9 +8,12 @@
   import { memOptionIndex, memParam } from '$lib/pages.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
   import { deviceClass, trackResultsSeen } from '$lib/analytics.js';
+  import { hardwareQuery, hardwareShortName, hardwareSummary } from '$lib/hardware.js';
+  import { tick } from 'svelte';
   import GpuInput from '$lib/components/GpuInput.svelte';
   import ModelResults from '$lib/components/ModelResults.svelte';
-  import NotifySignup from '$lib/components/NotifySignup.svelte';
+  import TopPick from '$lib/components/TopPick.svelte';
+  import RowRun from '$lib/components/RowRun.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
 
   // Counts come from the data so the snippet stays true after each release. One
@@ -142,7 +145,17 @@
   let systemRamGB = $state(urlParams.systemRam !== '' ? parseFloat(urlParams.systemRam) : null);
   let sortBy = $state(urlParams.sortBy);
   let gpuId = $state(urlParams.gpuId);
-  let gpuName = $derived(gpus.find((g) => g.id === gpuId)?.name ?? null);
+  let memIdx = $state(urlParams.memIdx);
+  let manualVram = $state(urlParams.manualVram);
+  let gpuQuantity = $state(Number(urlParams.gpuQuantity) || 1);
+  let gpu = $derived(gpus.find((g) => g.id === gpuId) ?? null);
+  let gpuName = $derived(gpu?.name ?? null);
+
+  // The hardware in words and as a query for model links
+  let memGb = $derived(gpu?.vram_options ? (gpu.vram_options[Number(memIdx)]?.vram_gb ?? null) : (gpu?.vram_gb ?? null));
+  let hwSummary = $derived(hardwareSummary({ gpu, memGb, vram, quantity: gpuQuantity, systemRamGB }));
+  let hwName = $derived(vram != null ? hardwareShortName({ gpu, memGb, vram }) : null);
+  let linkQuery = $derived(hardwareQuery({ gpu, memIdx, manualVram }));
 
   // Initial values passed to GpuInput (constant after parse, no need for $state)
   const initialGpuId = urlParams.gpuId;
@@ -182,6 +195,9 @@
   function onStateChange(state) {
     if (!browser) return;
     gpuId = state.gpuId || '';
+    memIdx = state.memIdx ?? '';
+    manualVram = state.manualVram || '';
+    gpuQuantity = Number(state.gpuQuantity) || 1;
     hardwareFromUrl = initialHardware != null
       && hardwareKey(state.gpuId || '', String(state.memIdx ?? ''), state.manualVram || '', state.gpuQuantity || '1') === initialHardware;
     updateUrl({
@@ -207,6 +223,15 @@
     }
   });
 
+  // On a phone the results start below the form: after a GPU (or memory size)
+  // is picked, bring the answer into view
+  async function onHardwarePicked() {
+    if (deviceClass() !== 'mobile') return;
+    await tick();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('results')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function onSortChange() {
     if (!browser) return;
     const url = new URL(window.location.href);
@@ -220,6 +245,10 @@
 <svelte:head>
   <title>{homeTitle()}</title>
   <meta name="description" content={description} />
+
+  <!-- Before first paint: a link that already sets the hardware (?gpu= or ?vram=)
+       opens with the form folded into a one-line summary on phones (GpuInput) -->
+  {@html `<script>if(/[?&](gpu|vram)=[^&]/.test(location.search))document.documentElement.classList.add('hw-preset')</script>`}
 
   <!-- Shared links carry ?gpu=… state; they are all the same page to search engines -->
   <link rel="canonical" href="https://whatmodelscanirun.com/" />
@@ -269,16 +298,31 @@
     {initialFeatures}
     {initialSystemRam}
     {initialGpuQuantity}
+    presetFromUrl={initialHardware != null && initialHw.vram != null}
+    {hwSummary}
     onstatechange={onStateChange}
+    onhardwarepicked={onHardwarePicked}
   />
 
-  <section class="results-section">
+  <section class="results-section" id="results">
     <h2>Results</h2>
-    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen}>
-      {#snippet beforeNoFit()}
-        <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" />
+    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery}>
+      {#snippet answer(pick, href)}
+        <TopPick {pick} hardware={hwName} {href} speedKnown={bandwidth != null} {sortBy} />
+      {/snippet}
+      {#snippet rowRun(group)}
+        <RowRun {group} />
       {/snippet}
     </ModelResults>
+    {#if vram != null}
+      <!-- The email alert: one line after the whole answer. Loaded on demand: it
+           is never in the first screen, and keeps its code out of the home JS. -->
+      {#await import('$lib/components/NotifySignup.svelte') then { default: NotifySignup }}
+        <div class="after-results">
+          <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" compact />
+        </div>
+      {/await}
+    {/if}
   </section>
 
 </div>
@@ -288,6 +332,20 @@
     display: flex;
     flex-direction: column;
     gap: 2rem;
+  }
+
+  .results-section {
+    scroll-margin-top: 0.5rem;
+  }
+
+  /* Opened from a shared link: reserve the answer's room before it renders, so
+     nothing below it (the footer) jumps when the results arrive */
+  :global(html.hw-preset) .results-section {
+    min-height: 100vh;
+  }
+
+  .after-results {
+    margin-top: 1.25rem;
   }
 
   h2 {

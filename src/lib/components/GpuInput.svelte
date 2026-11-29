@@ -1,10 +1,11 @@
 <script>
-  import { onMount, onDestroy, untrack } from 'svelte';
+  import { onMount, onDestroy, tick, untrack } from 'svelte';
   import gpus from '$lib/data/gpus.json';
   import SearchSelect from './SearchSelect.svelte';
   import MultiSelect from './MultiSelect.svelte';
   import { trackGpuSelected, trackManualVram, trackFilterChanged, createInputTracker } from '$lib/analytics.js';
   import { calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
+  import { activeFilterCount } from '$lib/hardware.js';
 
   const gpuItems = gpus.map((g) => ({
     id: g.id,
@@ -54,8 +55,30 @@
     initialFeatures = [],
     initialSystemRam = '',
     initialGpuQuantity = '1',
+    // Opened with the hardware already set (a shared link): phones see hwSummary
+    // and the results instead of the form, until "Change"
+    presetFromUrl = false,
+    hwSummary = null,
     onstatechange = () => {},
+    // A GPU (or a chip's memory size) was picked: the page can bring the results into view
+    onhardwarepicked = () => {},
   } = $props();
+
+  let folded = $state(untrack(() => presetFromUrl));
+  let filtersOpen = $state(false);
+  let formBody;
+
+  // The head script in +page.svelte folds the form before first paint (html.hw-preset);
+  // from here on `folded` decides, so drop the class
+  onMount(() => document.documentElement.classList.remove('hw-preset'));
+
+  // Show the form; focus moves to it (not into the GPU search, whose list and
+  // keyboard would cover the other fields)
+  async function unfold() {
+    folded = false;
+    await tick();
+    formBody?.focus();
+  }
 
   // Seeded once from the URL-derived initial* props; after that the user owns these
   let selectedGpuId = $state(untrack(() => initialGpuId));
@@ -138,6 +161,7 @@
     }
     applyMultiGpu();
     fireStateChange();
+    if (vram != null) onhardwarepicked();
   }
 
   function onMemoryChange() {
@@ -162,6 +186,7 @@
     trackGpuSelected(selectedGpu.name, opt.vram_gb, opt.bandwidth_gbps);
     applyMultiGpu();
     fireStateChange();
+    onhardwarepicked();
   }
 
   function onManualInput() {
@@ -179,6 +204,10 @@
     trackFilterChanged('min_context', minContextK);
     fireStateChange();
   }
+
+  // Speed needs the GPU's bandwidth: with VRAM entered by hand the filter can't apply
+  let speedApplies = $derived(vram == null || bandwidth != null);
+  let filterCount = $derived(activeFilterCount({ minContextK, minTokPerSec, speedApplies, requiredFeatures, systemRamGB, quantity: gpuQuantity }));
 
   function onSpeedChange() {
     minTokPerSec = speedSelection === '' ? null : Number(speedSelection);
@@ -262,139 +291,163 @@
   });
 </script>
 
-<section class="gpu-input">
-  <div class="row gpu-row">
-    <div class="field gpu-field">
-      <label for="gpu-select">Select your GPU</label>
-      <SearchSelect
-        id="gpu-select"
-        items={gpuItems}
-        bind:value={selectedGpuId}
-        placeholder="Search GPUs…"
-        onchange={onGpuChange}
-      />
+<section class="gpu-input" class:folded>
+  <!-- One line instead of the form, on phones, when the link set the hardware.
+       Always in the markup so it holds its height from the first paint. -->
+  <div class="hw-summary">
+    <span class="hw-text">{#if hwSummary}<span class="hw-label">Your hardware:</span> <strong>{hwSummary}</strong>{/if}</span>
+    <button type="button" class="change-btn" onclick={unfold} aria-label="Change hardware">Change</button>
+  </div>
+
+  <div class="form-body" bind:this={formBody} tabindex="-1">
+    <div class="row gpu-row">
+      <div class="field gpu-field">
+        <label for="gpu-select">Select your GPU</label>
+        <SearchSelect
+          id="gpu-select"
+          items={gpuItems}
+          bind:value={selectedGpuId}
+          placeholder="Search GPUs…"
+          onchange={onGpuChange}
+        />
+      </div>
+
+      {#if hasMemoryOptions}
+        <div class="field memory-field">
+          <label for="memory-select">Memory</label>
+          <select id="memory-select" bind:value={selectedMemoryIdx} onchange={onMemoryChange}>
+            <option value="">Select memory…</option>
+            {#each selectedGpu.vram_options as opt, i}
+              <option value={i}>{opt.vram_gb} GB</option>
+            {/each}
+          </select>
+        </div>
+      {/if}
+
+      <span class="divider">or</span>
+
+      <div class="field vram-field">
+        <label for="vram-manual">VRAM (GB)</label>
+        <input
+          id="vram-manual"
+          type="number"
+          min="0"
+          step="0.5"
+          placeholder="e.g. 8"
+          bind:value={manualVram}
+          oninput={onManualInput}
+          onblur={manualVramTracker.flush}
+        />
+      </div>
     </div>
 
-    {#if hasMemoryOptions}
-      <div class="field memory-field">
-        <label for="memory-select">Memory</label>
-        <select id="memory-select" bind:value={selectedMemoryIdx} onchange={onMemoryChange}>
-          <option value="">Select memory…</option>
-          {#each selectedGpu.vram_options as opt, i}
-            <option value={i}>{opt.vram_gb} GB</option>
+    <!-- On phones the filters fold behind this button; on wider screens they always show -->
+    <button
+      type="button"
+      class="filters-toggle"
+      aria-expanded={filtersOpen}
+      aria-controls="filters"
+      onclick={() => (filtersOpen = !filtersOpen)}
+    >
+      <span>{filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}</span>
+      <span class="chevron" aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
+    </button>
+
+    <div class="row filters" id="filters" class:open={filtersOpen}>
+      <div class="field">
+        <label for="context-select">Minimum context window</label>
+        <select id="context-select" bind:value={contextSelection} onchange={onContextChange}>
+          {#each CONTEXT_OPTIONS as opt}
+            <option value={opt.value ?? ''}>{opt.label}</option>
           {/each}
         </select>
       </div>
-    {/if}
 
-    {#if selectedGpuId || manualVram}
-      <div class="field quantity-field">
-        <label for="gpu-quantity">GPUs</label>
-        <div class="quantity-wrap">
+      <div class="field">
+        <label for="speed-select">Minimum tokens/sec</label>
+        <select id="speed-select" bind:value={speedSelection} onchange={onSpeedChange} disabled={!speedApplies} aria-describedby={speedApplies ? undefined : 'speed-hint'}>
+          {#each SPEED_OPTIONS as opt}
+            <option value={opt.value ?? ''}>{opt.label}</option>
+          {/each}
+        </select>
+        {#if !speedApplies}
+          <span class="field-hint" id="speed-hint">Pick your GPU to see speeds</span>
+        {/if}
+      </div>
+
+      <div class="field">
+        <label for="features-select">Required features</label>
+        <MultiSelect
+          id="features-select"
+          items={FEATURE_OPTIONS}
+          bind:selected={featureSelection}
+          placeholder="Any"
+          onchange={onFeaturesChange}
+        />
+      </div>
+
+      <div class="field ram-field">
+        <label for="system-ram">
+          System RAM
+          <span class="optional-label">(optional)</span>
+          <span class="tooltip-wrap" tabindex="0" role="button" aria-label="What is system RAM offloading?">
+            <span class="info-icon">?</span>
+            <span class="tooltip">Enter your system RAM to enable offloading. Models can use system memory to extend context windows or run larger models at reduced speed.</span>
+          </span>
+        </label>
+        <div class="ram-input-wrap">
           <input
-            id="gpu-quantity"
+            id="system-ram"
             type="number"
-            min="1"
-            max="8"
+            min="0"
             step="1"
-            bind:value={gpuQuantity}
-            oninput={onQuantityChange}
-            onblur={quantityTracker.flush}
+            placeholder="e.g. 32"
+            bind:value={systemRamInput}
+            oninput={onSystemRamInput}
+            onblur={systemRamTracker.flush}
           />
-          {#if gpuQuantity > 1}
-            <span class="quantity-hint">= {vram != null ? vram : '?'} GB</span>
-          {/if}
+          <span class="input-suffix">GB</span>
         </div>
       </div>
-    {/if}
 
-    <span class="divider">or</span>
-
-    <div class="field vram-field">
-      <label for="vram-manual">VRAM (GB)</label>
-      <input
-        id="vram-manual"
-        type="number"
-        min="0"
-        step="0.5"
-        placeholder="e.g. 8"
-        bind:value={manualVram}
-        oninput={onManualInput}
-        onblur={manualVramTracker.flush}
-      />
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="field">
-      <label for="context-select">Minimum context window</label>
-      <select id="context-select" bind:value={contextSelection} onchange={onContextChange}>
-        {#each CONTEXT_OPTIONS as opt}
-          <option value={opt.value ?? ''}>{opt.label}</option>
-        {/each}
-      </select>
+      {#if selectedGpuId || manualVram}
+        <div class="field quantity-field">
+          <label for="gpu-quantity">Number of GPUs</label>
+          <div class="quantity-wrap">
+            <input
+              id="gpu-quantity"
+              type="number"
+              min="1"
+              max="8"
+              step="1"
+              bind:value={gpuQuantity}
+              oninput={onQuantityChange}
+              onblur={quantityTracker.flush}
+            />
+            {#if gpuQuantity > 1}
+              <span class="quantity-hint">= {vram != null ? vram : '?'} GB</span>
+            {/if}
+          </div>
+        </div>
+      {/if}
     </div>
 
-    <div class="field">
-      <label for="speed-select">Minimum tokens/sec</label>
-      <select id="speed-select" bind:value={speedSelection} onchange={onSpeedChange}>
-        {#each SPEED_OPTIONS as opt}
-          <option value={opt.value ?? ''}>{opt.label}</option>
-        {/each}
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="features-select">Required features</label>
-      <MultiSelect
-        id="features-select"
-        items={FEATURE_OPTIONS}
-        bind:selected={featureSelection}
-        placeholder="Any"
-        onchange={onFeaturesChange}
-      />
-    </div>
-
-    <div class="field ram-field">
-      <label for="system-ram">
-        System RAM
-        <span class="optional-label">(optional)</span>
-        <span class="tooltip-wrap" tabindex="0" role="button" aria-label="What is system RAM offloading?">
-          <span class="info-icon">?</span>
-          <span class="tooltip">Enter your system RAM to enable offloading. Models can use system memory to extend context windows or run larger models at reduced speed.</span>
-        </span>
-      </label>
-      <div class="ram-input-wrap">
-        <input
-          id="system-ram"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="e.g. 32"
-          bind:value={systemRamInput}
-          oninput={onSystemRamInput}
-          onblur={systemRamTracker.flush}
-        />
-        <span class="input-suffix">GB</span>
-      </div>
-    </div>
-
-  </div>
-
-  <div class="effective">
-    {#if vram != null}
-      Using {#if gpuQuantity > 1}<strong>{gpuQuantity}×</strong> {/if}<strong>{vram} GB</strong> VRAM{#if gpuQuantity > 1} <span class="multi-gpu-detail">({baseVram} GB each)</span>{/if}{#if systemRamGB != null} + <strong>{systemRamGB} GB</strong> system RAM{/if}{#if minContextK != null}, need at least <strong>{minContextK}K</strong> context{/if}{#if minTokPerSec != null}, need at least <strong>{minTokPerSec} tok/s</strong>{/if}
-    {:else}
-      <span class="muted">Pick a GPU or enter VRAM to get started</span>
-    {/if}
   </div>
 </section>
 
 <style>
-  .gpu-input {
+  .gpu-input,
+  .form-body {
     display: flex;
     flex-direction: column;
     gap: 1rem;
+  }
+
+  .form-body:focus {
+    outline: none;
+  }
+
+  .gpu-input {
     padding: 1.25rem;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -441,11 +494,6 @@
     white-space: nowrap;
   }
 
-  .multi-gpu-detail {
-    font-size: 0.85em;
-    color: var(--text-muted);
-  }
-
   .field {
     display: flex;
     flex-direction: column;
@@ -486,20 +534,6 @@
     color: var(--text-muted);
     font-size: 0.85rem;
     padding-bottom: 0.55rem;
-  }
-
-  .effective {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.9rem;
-  }
-
-  .effective strong {
-    color: var(--accent);
-  }
-
-  .muted {
-    color: var(--text-muted);
   }
 
   .optional-label {
@@ -587,9 +621,99 @@
     padding-bottom: 0.1rem;
   }
 
+  /* The one-line hardware summary and the filters button are for phones only */
+  .hw-summary,
+  .filters-toggle {
+    display: none;
+  }
+
+  .hw-summary {
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    font-size: 0.9rem;
+  }
+
+  .hw-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .hw-label {
+    color: var(--text-muted);
+  }
+
+  .hw-text strong {
+    color: var(--accent);
+  }
+
+  .change-btn,
+  .filters-toggle {
+    padding: 0.45rem 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .change-btn {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .change-btn:hover,
+  .filters-toggle:hover {
+    border-color: var(--accent);
+  }
+
+  .filters-toggle {
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .field-hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  select:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
   @media (max-width: 600px) {
     .gpu-input {
       padding: 1rem;
+    }
+
+    .filters-toggle {
+      display: flex;
+    }
+
+    .filters:not(.open) {
+      display: none;
+    }
+
+    /* Folded (shared link): the summary line instead of the form. Before
+       hydration the head script's html.hw-preset does the same. */
+    .gpu-input.folded .hw-summary,
+    :global(html.hw-preset) .hw-summary {
+      display: flex;
+    }
+
+    .gpu-input.folded .form-body,
+    :global(html.hw-preset) .form-body {
+      display: none;
+    }
+
+    .gpu-input.folded,
+    :global(html.hw-preset) .gpu-input {
+      padding: 0.6rem 0.75rem 0.6rem 1rem;
     }
 
     .row {
