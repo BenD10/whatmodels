@@ -141,6 +141,9 @@ test.describe('what will you use it for?', () => {
     await expect(chip(page, 'General')).toHaveAttribute('aria-pressed', 'false');
     await expect(page).toHaveURL(/[?&]use=coding\b/);
     await expect(page.locator('.results .summary')).toContainText('with at least 128K context');
+    // No space before the ";" that leads into "N hidden by your filters"
+    await expect(page.locator('.results > p.summary')).not.toContainText(/\s;/);
+    await expect(page.locator('.results > p.summary')).toContainText('context; ');
     await expect(page.locator('#sort-select')).toHaveValue('swe-bench');
     await expect(page.locator('.top-pick')).toContainText('SWE-bench Verified');
     expect(await page.locator('.top-pick .name').textContent()).not.toBe(generalPick);

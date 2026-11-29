@@ -323,10 +323,8 @@
   <section class="results">
     <p class="summary" use:watchSeen={!pick && groupedFits.length === 0}>
       <strong>{summary.runs}</strong> of {summary.total} models run on
-      <strong>{vram} GB</strong>{#if systemRamGB != null}&nbsp;VRAM + <strong>{systemRamGB} GB</strong> system RAM{/if}
-      {#if minContextK != null} with at least <strong>{contextLabel(minContextK)}</strong> context{/if}
-      {#if minTokPerSec != null && speedKnown} at <strong>{minTokPerSec}+ tok/s</strong>{/if}
-      {#if requiredFeatures.length > 0} with <strong>{requiredFeatures.map((f) => FEATURE_LABELS[f] ?? f).join(' + ')}</strong>{/if}{#if summary.counts.filteredOut > 0}; <a href="#group-filteredOut" onclick={() => (hiddenOpen = true)}>{summary.counts.filteredOut} hidden by your filters</a>{/if}
+      <!-- One line of blocks: a line break between them would print a space before the ";" -->
+      <strong>{vram} GB</strong>{#if systemRamGB != null}&nbsp;VRAM + <strong>{systemRamGB} GB</strong> system RAM{/if}{#if minContextK != null}{' '}with at least <strong>{contextLabel(minContextK)}</strong> context{/if}{#if minTokPerSec != null && speedKnown}{' '}at <strong>{minTokPerSec}+ tok/s</strong>{/if}{#if requiredFeatures.length > 0}{' '}with <strong>{requiredFeatures.map((f) => FEATURE_LABELS[f] ?? f).join(' + ')}</strong>{/if}{#if summary.counts.filteredOut > 0}; <a href="#group-filteredOut" onclick={() => (hiddenOpen = true)}>{summary.counts.filteredOut} hidden by your filters</a>{/if}
     </p>
 
     {#if pick}
@@ -397,6 +395,10 @@
     font-size: 0.95rem;
     color: var(--text-muted);
     margin-bottom: -0.9rem;
+  }
+
+  .summary a {
+    color: var(--accent);
   }
 
   .summary strong {
