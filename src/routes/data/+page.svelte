@@ -1,21 +1,21 @@
 <script>
   import { base } from '$app/paths';
   import OgImage from '$lib/components/OgImage.svelte';
-  import gpus from '$lib/data/gpus.json';
-  import models from '$lib/data/models.json';
-  import { DATA_UPDATED, SITE_NAME, SITE_URL, breadcrumbLd, jsonLdScript, modelPages } from '$lib/pages.js';
+  import { DATA_UPDATED, SITE_NAME, SITE_URL, breadcrumbLd, jsonLdScript } from '$lib/pages.js';
   import { DATASET_DOCS_PATH, DATASET_PATHS, SCHEMA_VERSION, datasetLd } from '$lib/dataset.js';
 
   const path = DATASET_DOCS_PATH;
   const title = 'LLM VRAM and KV cache dataset (JSON, MIT)';
   const docTitle = `${title} — ${SITE_NAME}`;
-  const modelCount = modelPages(models).length;
-  const description = `Open JSON dataset of GGUF weight sizes, KV cache per 1K tokens, context limits and benchmarks for ${modelCount} local LLMs (${models.length} quantizations), plus VRAM and bandwidth for ${gpus.length} GPUs. MIT licensed.`;
+  // From +page.server.js: row counts only, not the dataset
+  let { data } = $props();
+  let { modelRows, modelCount, gpuCount } = $derived(data);
+  let description = $derived(`Open JSON dataset of GGUF weight sizes, KV cache per 1K tokens, context limits and benchmarks for ${modelCount} local LLMs (${modelRows} quantizations), plus VRAM and bandwidth for ${gpuCount} GPUs. MIT licensed.`);
 
   const modelsUrl = `${SITE_URL}${DATASET_PATHS.models}`;
   const gpusUrl = `${SITE_URL}${DATASET_PATHS.gpus}`;
 
-  const jsonLd = {
+  let jsonLd = $derived({
     '@context': 'https://schema.org',
     '@graph': [
       {
@@ -25,13 +25,13 @@
         description,
         isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
       },
-      datasetLd({ name: 'What Models Can I Run? LLM memory dataset', description, modelCount: models.length, gpuCount: gpus.length }),
+      datasetLd({ name: 'What Models Can I Run? LLM memory dataset', description, modelCount: modelRows, gpuCount }),
       breadcrumbLd([
         { name: SITE_NAME, path: '/' },
         { name: 'Dataset', path },
       ]),
     ],
-  };
+  });
 
   const modelFields = [
     ['id', 'string', 'Stable row id, one per model per quantization (e.g. llama-3.1-8b-q4). Never reused for a different row.'],
@@ -63,15 +63,15 @@
     ['msrp_usd', 'number | null', 'Launch price in US dollars, where known.'],
   ];
 
-  const envelopeExample = `{
+  let envelopeExample = $derived(`{
   "schema_version": ${SCHEMA_VERSION},
   "updated": "${DATA_UPDATED}",
   "license": "MIT",
   "source": "${SITE_URL}",
   "docs": "${SITE_URL}${path}",
-  "count": ${models.length},
+  "count": ${modelRows},
   "models": [ … ]
-}`;
+}`);
 
   const curlExample = `curl -s ${modelsUrl} \\
   | jq '.models[] | select(.name == "Llama 3.1 8B") | {quantization, weight_gb, kv_per_1k_gb}'`;
@@ -116,18 +116,18 @@ for m in models:
 <div class="prose">
   <h1>Open dataset: LLM memory needs and GPUs</h1>
   <p class="subtitle">
-    The data behind this site, as two JSON files: {models.length} model rows ({modelCount} models, one row per
-    quantization) and {gpus.length} GPUs. MIT licensed, updated {DATA_UPDATED}.
+    The data behind this site, as two JSON files: {modelRows} model rows ({modelCount} models, one row per
+    quantization) and {gpuCount} GPUs. MIT licensed, updated {DATA_UPDATED}.
   </p>
 
   <div class="downloads">
     <a href="{base}{DATASET_PATHS.models}" class="download">
       <span class="file">{DATASET_PATHS.models}</span>
-      <span class="meta">{models.length} rows · weights, KV cache, context, benchmarks</span>
+      <span class="meta">{modelRows} rows · weights, KV cache, context, benchmarks</span>
     </a>
     <a href="{base}{DATASET_PATHS.gpus}" class="download">
       <span class="file">{DATASET_PATHS.gpus}</span>
-      <span class="meta">{gpus.length} rows · VRAM, bandwidth, price</span>
+      <span class="meta">{gpuCount} rows · VRAM, bandwidth, price</span>
     </a>
   </div>
 

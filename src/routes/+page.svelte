@@ -2,6 +2,8 @@
   import { browser } from '$app/environment';
   import { afterNavigate, replaceState } from '$app/navigation';
   import gpus from '$lib/data/gpus.json';
+  // models.json cut to the fields the results read, at build time (vite.config.js)
+  import models from 'virtual:result-models';
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
   import { memOptionIndex, memParam } from '$lib/pages.js';
   import GpuInput from '$lib/components/GpuInput.svelte';
@@ -251,7 +253,7 @@
 
   <section class="results-section">
     <h2>Results</h2>
-    <ModelResults {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange}>
+    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange}>
       {#snippet beforeNoFit()}
         <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" />
       {/snippet}

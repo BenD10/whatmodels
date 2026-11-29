@@ -1,22 +1,22 @@
 <script>
   import { base } from '$app/paths';
-  import allModels from '$lib/data/models.json';
-  import gpus from '$lib/data/gpus.json';
-  import { bucketModels, contextLabel, summarizeResults, tokLabel, topModelsByScore, upgradeOptionsFor } from '$lib/calculations.js';
+  import { bucketModels, contextLabel, summarizeResults, tokLabel, topModelsByScore } from '$lib/calculations.js';
   import { tierCard, tierOgPath } from '$lib/og.js';
   import { SITE_NAME, SITE_URL, VRAM_TIERS, breadcrumbLd, gpuShortName, jsonLdScript, modelItemListLd, modelSlug, tierPath } from '$lib/pages.js';
-  import { gpuPagePath, nextTier, representativeBandwidth, tierDescription, tierPageFacts, tierTitle, tierToolQuery, tierUnlocks } from '$lib/vram-tiers.js';
+  import { gpuPagePath, tierDescription, tierTitle, tierToolQuery } from '$lib/vram-tiers.js';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import NotifySignup from '$lib/components/NotifySignup.svelte';
   import AmazonButton from '$lib/components/AmazonButton.svelte';
   import AffiliateDisclosure from '$lib/components/AffiliateDisclosure.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
 
+  // From +page.server.js: tierPageFacts() (without its results), model rows for the results, and the upgrade options
   let { data } = $props();
 
   let size = $derived(data.size);
+  let models = $derived(data.models);
   // Shared with the preview image, so the two never disagree
-  let facts = $derived(tierPageFacts(size, gpus, allModels));
+  let facts = $derived(data.facts);
   let configs = $derived(facts.configs);
   let discrete = $derived(configs.filter((c) => !c.unified));
   let unified = $derived(configs.filter((c) => c.unified));
@@ -24,22 +24,16 @@
 
   let sortBy = $state('mmlu');
 
-  let results = $derived(facts.results);
+  // The same bucketModels() call tierPageFacts() makes, on the slimmed rows
+  let results = $derived(bucketModels(models, size, bandwidth, null, null));
   let counts = $derived(summarizeResults(results).counts);
   let bestGeneral = $derived(topModelsByScore(results.fits, 'mmlu_score', 5));
   let bestCoding = $derived(topModelsByScore(results.fits, 'swe_bench_score', 5));
 
   // Upgrade nudge: the next tier and what it adds, then the cheapest cards with more VRAM
-  let next = $derived(nextTier(size));
-  let unlocks = $derived(
-    next == null ? null : tierUnlocks(allModels, { vram: size, bandwidth }, { vram: next, bandwidth: representativeBandwidth(gpus, next) })
-  );
-  let upgrades = $derived(
-    upgradeOptionsFor({ vram_gb: size }, gpus).map((g) => ({
-      gpu: g,
-      runsWell: summarizeResults(bucketModels(allModels, g.vram_gb, g.bandwidth_gbps, null, null)).counts.fits,
-    }))
-  );
+  let next = $derived(data.next);
+  let unlocks = $derived(data.unlocks);
+  let upgrades = $derived(data.upgrades);
 
   let path = $derived(tierPath(size));
   let title = $derived(tierTitle(size));
@@ -223,7 +217,7 @@
 
   <section>
     <h2 class="section-title">Every model in {size} GB</h2>
-    <ModelResults vram={size} {bandwidth} bind:sortBy showTopPicks={false} pageType="vram">
+    <ModelResults {models} gpus={data.upgradeGpus} vram={size} {bandwidth} bind:sortBy showTopPicks={false} pageType="vram">
       {#snippet beforeNoFit()}
         <NotifySignup vram={size} pageType="vram" />
       {/snippet}

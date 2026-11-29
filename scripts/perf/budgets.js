@@ -1,27 +1,31 @@
 // Page-weight budgets, checked by check-budgets.js against the static build.
 //
 // Sizes are gzipped bytes of what a first-time visitor downloads before the
-// page can render and hydrate. They were set from the main build on
-// 2026-11-14 (63044e8) with roughly 10-15% headroom: room for a data refresh
-// or a small feature, but not for a new dependency or an accidental import of
-// a whole data file into a page that didn't have it. If a budget fails for a
-// change you mean to make, raise the number here in the same PR and say why
-// in the PR description; that keeps every increase deliberate and reviewed.
+// page can render and hydrate. If a budget fails for a change you mean to
+// make, raise the number here in the same PR and say why in the PR
+// description; that keeps every increase deliberate and reviewed.
 //
-// Measured on main (largest page per route), for reference:
-//   route         critical JS   CSS      HTML      JS files  blocking CSS
-//   home          71.3 KiB      6.0 KiB   4.2 KiB  15        4
-//   gpu/[slug]    68.4 KiB      4.9 KiB  14.2 KiB  17        4
-//   vram/[size]   68.7 KiB      5.1 KiB  15.2 KiB  17        4
-//   model/[slug]  61.3 KiB      2.4 KiB   6.5 KiB  15        3
-//   data          61.1 KiB      1.7 KiB   7.0 KiB  13        2
-//   models        54.2 KiB      1.4 KiB   5.0 KiB  12        2
-//   gpus          44.8 KiB      1.5 KiB   4.8 KiB  12        2
-//   primer        43.6 KiB      1.2 KiB   5.1 KiB  11        2
-//   privacy       43.3 KiB      1.3 KiB   4.8 KiB  11        2
-// The model list (models.json) is about 13 KiB of the JS on every data page and
-// grows by roughly 0.12 KiB gzipped per model row, so a 30-model data release
-// costs about 3.5 KiB.
+// Re-baselined on 2026-11-28 (perf/page-data-server-loads), when the landing
+// pages moved their data into +page.server.js loads: models.json and gpus.json
+// no longer ship in their JS; each page's slice is inlined in its HTML, and
+// the home tool imports models.json cut to the fields it reads
+// (virtual:result-models, $lib/projections.js). Budgets are the new size plus
+// 10-15% headroom: room for data releases and a small feature, not for a new
+// dependency or a data file imported into a page's JS again.
+//
+// Largest page per route, gzipped KiB, before -> after:
+//   route         JS            HTML          JS + HTML
+//   home          72.6 -> 64.1   4.2 ->  4.2  76.8 -> 68.3
+//   gpu/[slug]    69.8 -> 53.7  14.3 -> 19.6  84.1 -> 73.3
+//   vram/[size]   70.1 -> 53.9  14.9 -> 20.6  84.9 -> 74.6
+//   model/[slug]  64.3 -> 48.7   7.0 -> 10.8  71.3 -> 59.5
+//   data          62.6 -> 47.2   7.2 ->  7.2  69.8 -> 54.4
+//   models        55.6 -> 42.6   5.0 ->  6.5  60.6 -> 49.1
+//   gpus          44.9 -> 43.0   4.8 ->  6.1  49.7 -> 49.1
+//   primer        43.7 -> 44.3   5.1 ->  5.1  (SvelteKit's client code for
+//   privacy       43.4 -> 44.0   4.8 ->  4.8   server-loaded data, +0.6 KiB)
+// Per data release: the slimmed model rows cost about 0.02 KiB gzipped each,
+// in the home JS and in the HTML of every GPU and VRAM page.
 
 const KiB = 1024;
 
@@ -43,7 +47,7 @@ export const budgets = {
   },
 
   defaults: {
-    jsGzip: 52 * KiB, // the Svelte + SvelteKit runtime alone is about 43 KiB
+    jsGzip: 50 * KiB, // the Svelte + SvelteKit runtime alone is about 44 KiB
     cssGzip: 8 * KiB,
     htmlGzip: 10 * KiB,
     jsFiles: 22, // preloaded + imported modules; catches a chunk explosion
@@ -51,12 +55,12 @@ export const budgets = {
   },
 
   perRoute: {
-    home: { jsGzip: 80 * KiB },
-    'gpu/[slug]': { jsGzip: 78 * KiB, htmlGzip: 20 * KiB },
-    'vram/[size]': { jsGzip: 78 * KiB, htmlGzip: 20 * KiB },
-    'model/[slug]': { jsGzip: 70 * KiB },
-    data: { jsGzip: 70 * KiB },
-    models: { jsGzip: 62 * KiB },
+    home: { jsGzip: 72 * KiB },
+    'gpu/[slug]': { jsGzip: 60 * KiB, htmlGzip: 22 * KiB },
+    'vram/[size]': { jsGzip: 60 * KiB, htmlGzip: 23 * KiB },
+    'model/[slug]': { jsGzip: 55 * KiB, htmlGzip: 12 * KiB },
+    data: { jsGzip: 53 * KiB },
+    models: { jsGzip: 48 * KiB },
   },
 
   // Any image shown with <img> on a page (raw bytes; images don't gzip). The

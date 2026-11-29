@@ -1,10 +1,8 @@
 <script>
   import { base } from '$app/paths';
   import { afterNavigate } from '$app/navigation';
-  import allModels from '$lib/data/models.json';
-  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, contextLabel, effectiveBandwidth, gpuConfigs, isAppleUltra, summarizeResults, tokLabel, topModelsByScore, upgradeOptionsFor } from '$lib/calculations.js';
-  import gpus from '$lib/data/gpus.json';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuPageFacts, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, tierPath, toolQuery } from '$lib/pages.js';
+  import { APPLE_ULTRA_BANDWIDTH_EFFICIENCY, bucketModels, contextLabel, gpuConfigs, isAppleUltra, summarizeResults, tokLabel, topModelsByScore } from '$lib/calculations.js';
+  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuDescription, gpuShortName, gpuVramLabel, indefiniteArticle, jsonLdScript, memOptionIndex, modelItemListLd, modelSlug, tierPath, toolQuery } from '$lib/pages.js';
   import { gpuCard, gpuOgPath } from '$lib/og.js';
   import { tierForVram } from '$lib/vram-tiers.js';
   import ModelResults from '$lib/components/ModelResults.svelte';
@@ -13,9 +11,11 @@
   import AffiliateDisclosure from '$lib/components/AffiliateDisclosure.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
 
+  // From +page.server.js: the GPU, model rows for the results, and the facts that don't depend on the memory option
   let { data } = $props();
 
   let gpu = $derived(data.gpu);
+  let models = $derived(data.models);
   let shortName = $derived(gpuShortName(gpu));
   let configs = $derived(gpuConfigs(gpu));
 
@@ -30,18 +30,13 @@
 
   let sortBy = $state('mmlu');
 
-  let results = $derived(bucketModels(allModels, config.vram, config.bandwidth, null, null));
+  let results = $derived(bucketModels(models, config.vram, config.bandwidth, null, null));
   // One status per model, so "N more are a tight fit" never recounts models that run well
   let counts = $derived(summarizeResults(results).counts);
   let runsWell = $derived(counts.fits);
 
   // Next GPUs up by VRAM, with how many models each runs well
-  let upgrades = $derived(
-    upgradeOptionsFor(gpu, gpus).map((g) => ({
-      gpu: g,
-      runsWell: summarizeResults(bucketModels(allModels, g.vram_gb, effectiveBandwidth(g), null, null)).counts.fits,
-    }))
-  );
+  let upgrades = $derived(data.upgrades);
   let runsTight = $derived(counts.tight);
   let bestGeneral = $derived(topModelsByScore(results.fits, 'mmlu_score'));
   let bestCoding = $derived(topModelsByScore(results.fits, 'swe_bench_score'));
@@ -50,7 +45,7 @@
   let title = $derived(`What AI models can ${indefiniteArticle(shortName)} ${shortName} (${gpuVramLabel(gpu)}) run?`);
 
   // Meta description and preview image use the prerendered (largest) config so they are stable
-  let pageFacts = $derived(gpuPageFacts(gpu, allModels));
+  let pageFacts = $derived(data.pageFacts);
   let description = $derived(gpuDescription(gpu, pageFacts));
   let ogAlt = $derived(gpuCard(gpu, pageFacts).alt);
 
@@ -189,7 +184,7 @@
 
   <section>
     <h2 class="section-title">Every model on the {shortName}{#if configs.length > 1}{' '}({config.vram} GB){/if}</h2>
-    <ModelResults vram={config.vram} bandwidth={config.bandwidth} bind:sortBy showTopPicks={false} pageType="gpu">
+    <ModelResults {models} gpus={data.upgradeGpus} vram={config.vram} bandwidth={config.bandwidth} bind:sortBy showTopPicks={false} pageType="gpu">
       {#snippet beforeNoFit()}
         <NotifySignup vram={config.vram} gpuId={gpu.id} gpuName={shortName} pageType="gpu" />
       {/snippet}

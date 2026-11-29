@@ -1,16 +1,16 @@
 <script>
   import { base } from '$app/paths';
-  import gpus from '$lib/data/gpus.json';
-  import { TIGHT_FIT_CONTEXT_K, calcVramForContext, cheapestGpusFor, contextLabel, tokLabel } from '$lib/calculations.js';
+  import { TIGHT_FIT_CONTEXT_K, calcVramForContext, contextLabel, tokLabel } from '$lib/calculations.js';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
   import RunCommand from '$lib/components/RunCommand.svelte';
   import { trackRunCommandCopied } from '$lib/analytics.js';
   import { modelCard, modelOgPath } from '$lib/og.js';
   import { runCommands } from '$lib/runCommands.js';
-  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, jsonLdScript, largestGpuMemory, modelDescription, modelPageFacts, quotedContextK } from '$lib/pages.js';
+  import { SITE_NAME, SITE_URL, breadcrumbLd, gpuShortName, jsonLdScript, modelDescription, quotedContextK } from '$lib/pages.js';
   import { modelPageHeading, modelPageTitle } from '$lib/titles.js';
 
+  // From +page.server.js: the model's variants, which GPUs run it (modelPageFacts) and the cheapest to buy
   let { data } = $props();
 
   const FEATURE_LABELS = { vision: 'Vision', reasoning: 'Reasoning', tool_use: 'Tool use' };
@@ -24,18 +24,19 @@
   let showTightContext = $derived(model.max_context_k > TIGHT_FIT_CONTEXT_K);
   let showMidContext = $derived(model.max_context_k > MID_CONTEXT_K);
   let shortContext = $derived(model.max_context_k < TIGHT_FIT_CONTEXT_K);
-  let largest = largestGpuMemory(gpus);
+  let largest = $derived(data.largest);
+  let gpuCount = $derived(data.gpuCount);
   // Quantizations with a verified Hugging Face source get copy-paste run commands
   let runnable = $derived(
     variants.map((variant) => ({ variant, run: runCommands(variant) })).filter((r) => r.run != null)
   );
 
   // Shared with the preview image, so the two never disagree
-  let facts = $derived(modelPageFacts(model, gpus));
+  let facts = $derived(data.facts);
   let runners = $derived(facts.runners);
   let runnersWell = $derived(facts.runnersWell);
   let cheapest = $derived(facts.cheapest);
-  let cheapestToBuy = $derived(cheapestGpusFor(variants, gpus));
+  let cheapestToBuy = $derived(data.cheapestToBuy);
 
   // Manufacturers in gpus.json order; GPUs within each by memory ascending
   let byManufacturer = $derived.by(() => {
@@ -52,11 +53,11 @@
   // Searchers' wording: "<model> VRAM requirements", "which GPUs can run it"
   let title = $derived(modelPageHeading(model.name));
   let docTitle = $derived(modelPageTitle(model.name));
-  let description = $derived(modelDescription(model, { gpuCount: gpus.length, runnerCount: runners.length }));
+  let description = $derived(modelDescription(model, { gpuCount, runnerCount: runners.length }));
   // Smallest memory that can load it at all (for models every GPU lists as a tight fit)
   let smallestRunner = $derived(facts.smallestRunner);
   let ogAlt = $derived(
-    modelCard(model, facts, { gpuCount: gpus.length, minVramGb: calcVramForContext(smallest, quotedContextK(model)) }).alt
+    modelCard(model, facts, { gpuCount, minVramGb: calcVramForContext(smallest, quotedContextK(model)) }).alt
   );
 
   let jsonLd = $derived({
@@ -118,10 +119,10 @@
       {#if cheapest}
         The smallest GPU memory that runs {model.name} well is <strong>{cheapest.config.vram} GB</strong>
         ({cheapest.variant.quantization}, e.g. {cheapest.gpu.name}).
-        <strong>{runnersWell.length}</strong> of {gpus.length} GPUs run it well{#if runners.length > runnersWell.length}{' '}and
+        <strong>{runnersWell.length}</strong> of {gpuCount} GPUs run it well{#if runners.length > runnersWell.length}{' '}and
           <strong>{runners.length - runnersWell.length}</strong> more are a tight fit{/if}.
       {:else if runners.length > 0 && shortContext}
-        <strong>{runners.length}</strong> of {gpus.length} GPUs can run {model.name}, from <strong>{smallestRunner.config.vram} GB</strong>
+        <strong>{runners.length}</strong> of {gpuCount} GPUs can run {model.name}, from <strong>{smallestRunner.config.vram} GB</strong>
         ({smallestRunner.variant.quantization}, e.g. {smallestRunner.gpu.name}). Its trained context is only
         {contextLabel(model.max_context_k)}, under the {contextLabel(TIGHT_FIT_CONTEXT_K)} we count as comfortable, so every GPU is listed as a tight fit.
       {:else if runners.length > 0}

@@ -1,14 +1,17 @@
 <script>
   import { base } from '$app/paths';
-  import gpus from '$lib/data/gpus.json';
   import { SITE_NAME, SITE_URL, VRAM_TIERS, gpuShortName, gpuVramLabel, jsonLdScript, tierPath } from '$lib/pages.js';
   import OgImage from '$lib/components/OgImage.svelte';
 
+  // From +page.server.js: the fields of gpus.json the list shows
+  let { data } = $props();
+  let gpus = $derived(data.gpus);
+
   const title = 'Which AI models can your GPU run? Every GPU, compared';
-  const description = `Pick your graphics card or Apple Silicon chip to see which local LLMs fit in its memory, with context length and tokens/sec estimates. ${gpus.length} GPUs covered.`;
+  let description = $derived(`Pick your graphics card or Apple Silicon chip to see which local LLMs fit in its memory, with context length and tokens/sec estimates. ${gpus.length} GPUs covered.`);
 
   // Manufacturers in gpus.json order, GPUs within each by memory descending
-  const byManufacturer = (() => {
+  let byManufacturer = $derived.by(() => {
     const groups = new Map();
     for (const g of gpus) {
       if (!groups.has(g.manufacturer)) groups.set(g.manufacturer, []);
@@ -17,16 +20,16 @@
     const maxVram = (g) => g.vram_gb ?? Math.max(...g.vram_options.map((o) => o.vram_gb));
     for (const list of groups.values()) list.sort((a, b) => maxVram(b) - maxVram(a) || a.name.localeCompare(b.name));
     return [...groups.entries()];
-  })();
+  });
 
-  const jsonLd = {
+  let jsonLd = $derived({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: title,
     url: `${SITE_URL}/gpus`,
     description,
     isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-  };
+  });
 </script>
 
 <svelte:head>

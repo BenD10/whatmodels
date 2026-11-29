@@ -1,27 +1,27 @@
 <script>
   import { base } from '$app/paths';
-  import allModels from '$lib/data/models.json';
-  import { TIGHT_FIT_CONTEXT_K, calcVramForContext, contextLabel } from '$lib/calculations.js';
-  import { SITE_NAME, SITE_URL, jsonLdScript, modelPages, releasePath } from '$lib/pages.js';
+  import { TIGHT_FIT_CONTEXT_K, contextLabel } from '$lib/calculations.js';
+  import { SITE_NAME, SITE_URL, jsonLdScript, releasePath } from '$lib/pages.js';
   import { namesList, releaseDateLabel } from '$lib/releases.js';
   import OgImage from '$lib/components/OgImage.svelte';
 
+  // From +page.server.js: one entry per model page, with its minimum VRAM, and
+  // the newest data release
   let { data } = $props();
-
-  const models = modelPages(allModels);
+  let models = $derived(data.models);
   let latest = $derived(data.latestRelease);
 
   const title = 'How much VRAM do you need? Every local LLM, compared';
-  const description = `VRAM requirements for ${models.length} open-weight LLMs at every quantization, and which GPUs can run each one.`;
+  let description = $derived(`VRAM requirements for ${models.length} open-weight LLMs at every quantization, and which GPUs can run each one.`);
 
-  const jsonLd = {
+  let jsonLd = $derived({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: title,
     url: `${SITE_URL}/models`,
     description,
     isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL },
-  };
+  });
 </script>
 
 <svelte:head>
@@ -58,7 +58,7 @@
     {#each models as m}
       <li>
         <a href="{base}/model/{m.slug}">{m.name}</a>
-        <span class="mem">{calcVramForContext(m.variants[0], TIGHT_FIT_CONTEXT_K).toFixed(1)} GB+</span>
+        <span class="mem">{m.minVramGb.toFixed(1)} GB+</span>
       </li>
     {/each}
   </ul>
