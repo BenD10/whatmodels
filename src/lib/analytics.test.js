@@ -1,19 +1,79 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createInputTracker, INPUT_TRACK_DELAY_MS, trackRunCommandCopied } from './analytics.js';
+import { createInputTracker, INPUT_TRACK_DELAY_MS, deviceClass, resetPageView, trackResultsSeen, trackRunCommandCopied } from './analytics.js';
 
 describe('trackRunCommandCopied', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('captures run_command_copied with the model id and tool', () => {
+  it('captures run_command_copied with the model id, tool and page type', () => {
     const capture = vi.fn();
     vi.stubGlobal('window', { posthog: { capture } });
-    trackRunCommandCopied('qwen3.5-27b-q4', 'ollama');
-    expect(capture.mock.calls).toEqual([['run_command_copied', { model_id: 'qwen3.5-27b-q4', tool: 'ollama' }]]);
+    trackRunCommandCopied('qwen3.5-27b-q4', 'ollama', 'model');
+    expect(capture.mock.calls).toEqual([['run_command_copied', { model_id: 'qwen3.5-27b-q4', tool: 'ollama', page_type: 'model' }]]);
+  });
+
+  it('adds the placement when given (copies from the home tool)', () => {
+    const capture = vi.fn();
+    vi.stubGlobal('window', { posthog: { capture } });
+    trackRunCommandCopied('qwen3.5-9b-q4', 'llama.cpp', 'home', 'top_pick');
+    expect(capture.mock.calls).toEqual([
+      ['run_command_copied', { model_id: 'qwen3.5-9b-q4', tool: 'llama.cpp', page_type: 'home', placement: 'top_pick' }],
+    ]);
   });
 
   it('is a no-op when PostHog is not loaded', () => {
     vi.stubGlobal('window', {});
     expect(() => trackRunCommandCopied('qwen3.5-27b-q4', 'llama.cpp')).not.toThrow();
+  });
+});
+
+describe('trackResultsSeen', () => {
+  beforeEach(() => resetPageView());
+  afterEach(() => vi.unstubAllGlobals());
+
+  const seen = { vramGb: 8, gpuId: 'rtx-4060', fromUrl: true, fitsCount: 42, device: 'mobile' };
+
+  it('captures results_seen with the hardware, fit count and device', () => {
+    const capture = vi.fn();
+    vi.stubGlobal('window', { posthog: { capture } });
+    trackResultsSeen(seen);
+    expect(capture.mock.calls).toEqual([
+      ['results_seen', { vram_gb: 8, gpu_id: 'rtx-4060', hardware: 'gpu', from_url: true, fits_count: 42, device: 'mobile' }],
+    ]);
+  });
+
+  it('marks manually entered VRAM', () => {
+    const capture = vi.fn();
+    vi.stubGlobal('window', { posthog: { capture } });
+    trackResultsSeen({ ...seen, gpuId: null, fromUrl: false });
+    expect(capture.mock.calls[0][1]).toMatchObject({ gpu_id: null, hardware: 'manual', from_url: false });
+  });
+
+  it('fires once per page view', () => {
+    const capture = vi.fn();
+    vi.stubGlobal('window', { posthog: { capture } });
+    trackResultsSeen(seen);
+    trackResultsSeen({ ...seen, vramGb: 24 });
+    expect(capture).toHaveBeenCalledTimes(1);
+    resetPageView();
+    trackResultsSeen({ ...seen, vramGb: 24 });
+    expect(capture).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('deviceClass', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('uses the 600px mobile breakpoint', () => {
+    const matchMedia = vi.fn((q) => ({ matches: q === '(max-width: 600px)' }));
+    vi.stubGlobal('window', { matchMedia });
+    expect(deviceClass()).toBe('mobile');
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    expect(deviceClass()).toBe('desktop');
+  });
+
+  it('is null during SSR', () => {
+    vi.stubGlobal('window', undefined);
+    expect(deviceClass()).toBe(null);
   });
 });
 

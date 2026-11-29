@@ -25,12 +25,12 @@ test('model page shows both run commands and copies them', async ({ page }) => {
   await expect(copy).toHaveText('Copied');
   await expect(q4.getByRole('status').first()).toHaveText('Copied Ollama command');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ollama run hf.co/unsloth/Qwen3.5-27B-GGUF:Q4_K_M');
-  await expect.poll(() => captures(page, 'run_command_copied')).toEqual([{ model_id: 'qwen3.5-27b-q4', tool: 'ollama' }]);
+  await expect.poll(() => captures(page, 'run_command_copied')).toEqual([{ model_id: 'qwen3.5-27b-q4', tool: 'ollama', page_type: 'model' }]);
 
   await q4.getByRole('button', { name: 'Copy llama.cpp command for Q4_K_M' }).click();
   await expect.poll(() => captures(page, 'run_command_copied')).toEqual([
-    { model_id: 'qwen3.5-27b-q4', tool: 'ollama' },
-    { model_id: 'qwen3.5-27b-q4', tool: 'llama.cpp' },
+    { model_id: 'qwen3.5-27b-q4', tool: 'ollama', page_type: 'model' },
+    { model_id: 'qwen3.5-27b-q4', tool: 'llama.cpp', page_type: 'model' },
   ]);
   // Feedback resets
   await expect(copy).toHaveText('Copy', { timeout: 4000 });

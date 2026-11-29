@@ -7,6 +7,7 @@
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
   import { memOptionIndex, memParam } from '$lib/pages.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
+  import { deviceClass, trackResultsSeen } from '$lib/analytics.js';
   import GpuInput from '$lib/components/GpuInput.svelte';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import NotifySignup from '$lib/components/NotifySignup.svelte';
@@ -153,6 +154,18 @@
   const initialSystemRam = urlParams.systemRam;
   const initialGpuQuantity = urlParams.gpuQuantity;
 
+  // The hardware the page opened with (a shared link); results_seen reports
+  // whether the visitor is still looking at it
+  const hardwareKey = (g, m, v, q) => [g, m, v, q].join('|');
+  const initialHardware = urlParams.gpuId || urlParams.manualVram
+    ? hardwareKey(urlParams.gpuId, urlParams.memIdx, urlParams.manualVram, urlParams.gpuQuantity)
+    : null;
+  let hardwareFromUrl = $state(initialHardware != null);
+
+  function onResultsSeen(fitsCount) {
+    trackResultsSeen({ vramGb: vram, gpuId: gpuId || null, fromUrl: hardwareFromUrl, fitsCount, device: deviceClass() });
+  }
+
   function updateUrl(overrides = {}) {
     if (!browser) return;
     const url = new URL(window.location.href);
@@ -169,6 +182,8 @@
   function onStateChange(state) {
     if (!browser) return;
     gpuId = state.gpuId || '';
+    hardwareFromUrl = initialHardware != null
+      && hardwareKey(state.gpuId || '', String(state.memIdx ?? ''), state.manualVram || '', state.gpuQuantity || '1') === initialHardware;
     updateUrl({
       gpu: state.gpuId || null,
       mem: memParam(gpus.find((g) => g.id === state.gpuId), state.memIdx),
@@ -259,7 +274,7 @@
 
   <section class="results-section">
     <h2>Results</h2>
-    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange}>
+    <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen}>
       {#snippet beforeNoFit()}
         <NotifySignup {vram} gpuId={gpuId || null} {gpuName} pageType="home" />
       {/snippet}

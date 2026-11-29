@@ -57,3 +57,19 @@ test('GPU quantity changes coalesce, and returning to the start value sends noth
   await page.waitForTimeout(1200);
   expect(await filterEvents(page, 'gpu_quantity')).toEqual([{ filter_name: 'gpu_quantity', value: 3 }]);
 });
+
+test('results_seen fires once, when the answer comes into view, with the hardware and device', async ({ page }, testInfo) => {
+  await page.goto('/?gpu=rtx-4060');
+  await expect.poll(() => captures(page, 'results_seen')).toHaveLength(1);
+  const [seen] = await captures(page, 'results_seen');
+  expect(seen).toMatchObject({ vram_gb: 8, gpu_id: 'rtx-4060', hardware: 'gpu', from_url: true });
+  expect(seen.fits_count).toBeGreaterThan(0);
+  expect(seen.device).toBe(testInfo.project.name === 'mobile' ? 'mobile' : 'desktop');
+
+  // Changing the hardware doesn't send another one in the same page view
+  await page.goto('/');
+  await page.locator('#vram-manual').fill('12');
+  await page.locator('#group-fits').scrollIntoViewIfNeeded();
+  await expect.poll(() => captures(page, 'results_seen')).toHaveLength(1);
+  expect((await captures(page, 'results_seen'))[0]).toMatchObject({ vram_gb: 12, gpu_id: null, hardware: 'manual', from_url: false });
+});

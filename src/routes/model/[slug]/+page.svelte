@@ -237,7 +237,7 @@
               label={c.label}
               command={c.command}
               context={variant.quantization}
-              oncopy={() => trackRunCommandCopied(variant.id, c.tool)}
+              oncopy={() => trackRunCommandCopied(variant.id, c.tool, 'model')}
             />
           {/each}
           {#if run.sharded}
