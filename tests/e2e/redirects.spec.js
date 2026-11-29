@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import releases from '../../src/lib/data/releases.json' with { type: 'json' };
 
 // Pages folded into others (biz ADR 0006). GitHub Pages can't redirect, so
 // each old URL is a stub: canonical to the target, instant meta refresh, and
@@ -7,6 +8,8 @@ import { test, expect } from './fixtures.js';
 const SITE = 'https://whatmodelscanirun.com';
 export const STUBS = [
   ...[8, 12, 16, 24, 32, 48, 64, 96, 128].map((size) => [`/vram/${size}gb`, `/?vram=${size}`]),
+  ['/new/', '/models#release-notes'],
+  ...releases.map((r) => [`/new/${r.date}`, `/models#${r.date}`]),
 ];
 
 /** The stub's head and body, parsed in the page (no navigation, so no refresh). */

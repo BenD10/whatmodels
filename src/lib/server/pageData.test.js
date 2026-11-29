@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { datasetPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, upgradeCandidates } from './pageData.js';
+import { datasetPageData, gpuIndexData, gpuPageData, modelIndexData, modelPageData, releaseNotesData, upgradeCandidates } from './pageData.js';
+import releasesData from '../data/releases.json';
+import { releaseView } from '../releases.js';
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, summarizeResults, upgradeOptionsFor } from '../calculations.js';
 import { gpuPageFacts, modelPageFacts, modelPages } from '../pages.js';
 import { resultModels } from '../projections.js';
@@ -121,5 +123,22 @@ describe('index pages', () => {
 
   it('/data/ gets row counts', () => {
     expect(datasetPageData(modelsData, gpusData)).toEqual({ modelRows: modelsData.length, modelCount: pages.length, gpuCount: gpusData.length });
+  });
+});
+
+describe('releaseNotesData', () => {
+  const data = releaseNotesData(releasesData, modelsData, gpusData);
+
+  it('gives the newest release in full and every earlier one, newest first', () => {
+    expect(data.latestRelease).toEqual(releaseView(releasesData[0], modelsData, gpusData));
+    expect(data.pastReleases.map((r) => r.date)).toEqual(releasesData.slice(1).map((r) => r.date));
+  });
+
+  it('cuts earlier releases to names and links', () => {
+    const withModels = data.pastReleases.find((r) => r.models.length > 0);
+    expect(Object.keys(withModels.models[0])).toEqual(['name', 'slug']);
+    const withGpus = data.pastReleases.find((r) => r.gpus.length > 0);
+    expect(Object.keys(withGpus.gpus[0])).toEqual(['id', 'name']);
+    expect(JSON.stringify(data.pastReleases)).not.toContain('"need"');
   });
 });

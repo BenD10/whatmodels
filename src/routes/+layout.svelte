@@ -4,7 +4,7 @@
   import { onMount } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { resetPageView } from '$lib/analytics.js';
-  import { DATA_UPDATED, FEED_PATH, NEW_PATH, SITE_URL, monthYearLabel } from '$lib/pages.js';
+  import { DATA_UPDATED, FEED_PATH, RELEASE_NOTES_PATH, SITE_URL, monthYearLabel } from '$lib/pages.js';
   import { watchAnalyticsConsent } from '$lib/consent.js';
   import '../app.css';
 
@@ -60,7 +60,7 @@
   <footer>
     <p>
       Data last updated {monthYearLabel(DATA_UPDATED)}.
-      <a href="{base}{NEW_PATH}">What's new</a> ·
+      <a href="{base}{RELEASE_NOTES_PATH}">What's new</a> ·
       <a href="{base}/data/">Open dataset</a> ·
       <a href="https://github.com/BenD10/whatmodels" target="_blank" rel="noopener">&#9829; GitHub</a> ·
       <a href="https://github.com/BenD10/whatmodels/issues" target="_blank" rel="noopener">Report an issue</a> ·

@@ -20,6 +20,7 @@
 import { TIGHT_FIT_CONTEXT_K, bucketModels, calcVramForContext, cheapestGpusFor, effectiveBandwidth, gpuConfigs, isBuyableGpu, summarizeResults, upgradeOptionsFor } from '../calculations.js';
 import { gpuPageFacts, largestGpuMemory, modelPageFacts, modelPages } from '../pages.js';
 import { pickFields, resultModels } from '../projections.js';
+import { releaseView } from '../releases.js';
 
 /**
  * The GPUs ModelResults can suggest for models that don't run well in `vram`
@@ -107,6 +108,25 @@ export function modelIndexData(models) {
       slug: m.slug,
       name: m.name,
       minVramGb: calcVramForContext(m.variants[0], TIGHT_FIT_CONTEXT_K),
+    })),
+  };
+}
+
+/**
+ * The release notes on /models: the newest release in full, and the earlier
+ * ones cut to what their compact entries show (names and links, no sizes).
+ * @param {Array} releases  releases.json, newest first
+ * @param {Array} models  models.json
+ * @param {Array} gpus  gpus.json
+ */
+export function releaseNotesData(releases, models, gpus) {
+  const [latest, ...past] = releases.map((r) => releaseView(r, models, gpus));
+  return {
+    latestRelease: latest,
+    pastReleases: past.map((r) => ({
+      ...pickFields(r, ['date', 'title', 'summary', 'dateLabel', 'countsLabel', 'corrections']),
+      models: r.models.map((m) => pickFields(m, ['name', 'slug'])),
+      gpus: r.gpus.map((g) => pickFields(g, ['id', 'name'])),
     })),
   };
 }

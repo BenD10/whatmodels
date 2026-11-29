@@ -20,7 +20,7 @@ const PAGES = [
   { path: '/model/qwen3-5-27b', ready: 'h1' },
   { path: '/data/', ready: 'h1' },
   { path: '/gpus', ready: 'h1' },
-  { path: '/new/', ready: 'h1' },
+  { path: '/models', ready: '#release-notes' },
 ];
 
 // Lab CLS of our own pages is 0.000 everywhere except the shared link above;

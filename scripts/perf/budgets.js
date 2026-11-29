@@ -36,15 +36,13 @@ export const budgets = {
     home: 'index.html',
     'gpu/[slug]': /^gpu\/[^/]+\.html$/,
     // Moved pages: prerendered redirect stubs (Redirect.svelte), no client JS
-    stub: /^vram\/[^/]+\.html$/,
-    'model/[slug]': /^model\/[^/]+\.html$/,
+    stub: /^(vram|new)\/[^/]+\.html$/,
     data: 'data/index.html',
+    'model/[slug]': /^model\/[^/]+\.html$/,
     models: 'models.html',
     gpus: 'gpus.html',
     primer: 'primer.html',
     privacy: 'privacy.html',
-    new: 'new/index.html',
-    'new/[date]': /^new\/[^/]+\.html$/,
   },
 
   defaults: {
@@ -61,7 +59,8 @@ export const budgets = {
     stub: { jsGzip: 1 * KiB, cssGzip: 3 * KiB, htmlGzip: 4 * KiB, jsFiles: 0 },
     'model/[slug]': { jsGzip: 55 * KiB, htmlGzip: 12 * KiB },
     data: { jsGzip: 53 * KiB },
-    models: { jsGzip: 48 * KiB },
+    // Took in What's new (11 pages) as its release notes on 2026-11-29: 7.0 -> 12.1 KiB HTML
+    models: { jsGzip: 48 * KiB, htmlGzip: 14 * KiB },
   },
 
   // Any image shown with <img> on a page (raw bytes; images don't gzip). The

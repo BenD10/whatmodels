@@ -27,18 +27,17 @@ export function monthYearLabel(isoDate) {
 }
 
 /**
- * Every URL in the sitemap. Pages built from the data (including the /data
- * dataset docs, whose counts and date come from it) carry DATA_UPDATED as
- * their lastmod; hand-written pages (primer, privacy) have no reliable date,
- * so they carry none rather than a made-up one. "What's new" pages carry
- * their release's date, and the index the newest one.
+ * Every URL in the sitemap. Pages built from the data (including /models,
+ * whose release notes come from releases.json, and the /data dataset docs)
+ * carry DATA_UPDATED as their lastmod; hand-written pages (primer, privacy)
+ * have no reliable date, so they carry none rather than a made-up one. Moved pages (redirects.js) are
+ * stubs and are left out.
  * @param {Array} gpus  gpus.json
  * @param {Array} models  models.json
  * @param {string} [dataUpdated]
- * @param {Array<{ date: string }>} [releases]  releases.json, newest first
  * @returns {Array<{ path: string, priority: string, changefreq: string, lastmod: string|null }>}
  */
-export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED, releases = []) {
+export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED) {
   const data = (path, priority, changefreq) => ({ path, priority, changefreq, lastmod: dataUpdated });
   const fixed = (path, priority, changefreq) => ({ path, priority, changefreq, lastmod: null });
   return [
@@ -47,8 +46,6 @@ export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED, release
     data('/models', '0.8', 'weekly'),
     fixed('/primer', '0.8', 'monthly'),
     data('/data/', '0.6', 'monthly'),
-    ...(releases.length > 0 ? [{ path: NEW_PATH, priority: '0.6', changefreq: 'weekly', lastmod: releases[0].date }] : []),
-    ...releases.map((r) => ({ path: releasePath(r.date), priority: '0.5', changefreq: 'yearly', lastmod: r.date })),
     fixed('/privacy', '0.3', 'yearly'),
     ...gpus.map((g) => data(`/gpu/${g.id}`, '0.7', 'monthly')),
     ...modelPages(models).map((m) => data(`/model/${m.slug}`, '0.7', 'monthly')),
@@ -56,16 +53,29 @@ export function sitemapEntries(gpus, models, dataUpdated = DATA_UPDATED, release
 }
 
 /**
- * The "What's new" index. A directory with an index page (/new/), like
- * /data/: GitHub Pages redirects /new to /new/ once /new/<date> pages exist.
+ * The release notes: a section of /models, one #<date> anchor per data
+ * release. They replaced the "What's new" pages (/new/ and /new/<date>),
+ * whose URLs are now stubs to these anchors.
  */
+export const RELEASE_NOTES_PATH = '/models#release-notes';
+
+/** The old "What's new" index, now a stub to RELEASE_NOTES_PATH. */
 export const NEW_PATH = '/new/';
 
-/** The "What's new" RSS feed. */
+/** The "What's new" RSS feed, kept at its URL for subscribers. */
 export const FEED_PATH = '/new.xml';
 
-/** Path of one data release's page: "2026-11-13" → "/new/2026-11-13". */
+/** Where one data release's notes are: "2026-11-13" → "/models#2026-11-13". */
 export function releasePath(date) {
+  return `/models#${date}`;
+}
+
+/**
+ * The release's old page, now a stub to releasePath(): "2026-11-13" →
+ * "/new/2026-11-13". The feed keeps it as each item's guid, so readers don't
+ * see every release again as new.
+ */
+export function legacyReleasePath(date) {
   return `/new/${date}`;
 }
 
