@@ -135,7 +135,7 @@ test.describe('on a phone', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await page.locator('#context-select').selectOption('32');
-    await page.locator('#system-ram').fill('32');
+    await page.locator('#system-ram-select').selectOption('32');
     await expect(toggle).toHaveText(/^Filters \(2\)/);
     await toggle.click();
     await expect(page.locator('#context-select')).toBeHidden();

@@ -5,10 +5,13 @@
   import { TIGHT_FIT_CONTEXT_K, calcMultiGpuResources, effectiveBandwidth } from '$lib/calculations.js';
   import { memOptionIndex, memParam } from '$lib/site.js';
   import { homeDescription, homeTitle } from '$lib/titles.js';
-  import { deviceClass, trackResultsSeen } from '$lib/analytics.js';
+  import { deviceClass, trackResultsSeen, trackUseCaseSelected } from '$lib/analytics.js';
+  import { explicitSortFor, parseExplicitSort, parseUseCase, resolveFilters, sortParam, useCaseDefaults, useParam } from '$lib/useCases.js';
+  import { contextLabel } from '$lib/format.js';
   import { hardwareQuery, hardwareShortName, hardwareSummary } from '$lib/hardware.js';
   import { tick } from 'svelte';
   import GpuInput from '$lib/components/GpuInput.svelte';
+  import UseCaseChips from '$lib/components/UseCaseChips.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
   import { loadHomeResults, prefetchHomeResultsWhenIdle } from '$lib/homeResults.js';
 
@@ -92,12 +95,12 @@
       }
     }
 
-    // Validate sort benchmark — 'swe-bench' or default to 'mmlu'
-    // Also support legacy agentic=1 param for backward compatibility
-    const rawSort = params.get('sort') ?? '';
-    const sortBy = rawSort === 'swe-bench' || params.get('agentic') === '1' ? 'swe-bench' : 'mmlu';
+    // Use case (use=coding…) and an explicit ranking (sort=, legacy agentic=1):
+    // how they combine with the filters above is in $lib/useCases.js
+    const useCase = parseUseCase(params);
+    const sortBy = parseExplicitSort(params);
 
-    return { gpuId, memIdx, manualVram, contextK, speed, features, systemRam, gpuQuantity, sortBy };
+    return { gpuId, memIdx, manualVram, contextK, speed, features, systemRam, gpuQuantity, useCase, sortBy };
   }
 
   /** Derive initial vram/bandwidth from parsed URL params so results render immediately */
@@ -130,7 +133,7 @@
   // During SSR (static build) browser is false so we get safe defaults.
   const urlParams = browser
     ? parseUrlParams(new URL(window.location.href).searchParams)
-    : { gpuId: '', memIdx: '', manualVram: '', contextK: '', speed: '', features: [], systemRam: '', gpuQuantity: '1', sortBy: 'mmlu' };
+    : { gpuId: '', memIdx: '', manualVram: '', contextK: '', speed: '', features: [], systemRam: '', gpuQuantity: '1', useCase: 'general', sortBy: null };
 
   const initialHw = computeInitialHardware(urlParams);
 
@@ -148,7 +151,18 @@
   let minTokPerSec = $state(urlParams.speed !== '' ? Number(urlParams.speed) : null);
   let requiredFeatures = $state(urlParams.features.length > 0 ? [...urlParams.features] : []);
   let systemRamGB = $state(urlParams.systemRam !== '' ? parseFloat(urlParams.systemRam) : null);
-  let sortBy = $state(urlParams.sortBy);
+  // The chip, and a ranking set by hand ("Ranked by", or an old sort= link; null: the chip's)
+  let useCase = $state(urlParams.useCase);
+  let explicitSort = $state(urlParams.sortBy);
+  // What the results use: the chip's defaults with the filters above merged in
+  let effective = $derived(resolveFilters({ useCase, sortBy: explicitSort, minContextK, minTokPerSec, requiredFeatures }));
+  // The chip asks for more context than the filter: say so by the filter
+  let contextNote = $derived.by(() => {
+    const d = useCaseDefaults(useCase);
+    return d.minContextK != null && (minContextK ?? 0) < d.minContextK
+      ? `${d.label} asks for at least ${contextLabel(d.minContextK)}`
+      : null;
+  });
   let gpuId = $state(urlParams.gpuId);
   let memIdx = $state(urlParams.memIdx);
   let manualVram = $state(urlParams.manualVram);
@@ -219,7 +233,7 @@
       speed: state.speed !== '' ? state.speed : null,
       feat: state.features?.length > 0 ? state.features.join(',') : null,
       ram: state.systemRam || null,
-      sort: sortBy !== 'mmlu' ? sortBy : null,
+      sort: sortParam(useCase, explicitSort),
     });
   }
 
@@ -242,13 +256,19 @@
     document.getElementById('results')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
 
-  function onSortChange() {
-    if (!browser) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('sort');
-    url.searchParams.delete('agentic'); // clean up legacy param
-    if (sortBy !== 'mmlu') url.searchParams.set('sort', sortBy);
-    replaceState(url, {});
+  // "Ranked by" in the results: kept as an explicit ranking only when it
+  // differs from the chip's
+  function onSortChange(value) {
+    explicitSort = explicitSortFor(useCase, value);
+    updateUrl({ sort: sortParam(useCase, explicitSort) });
+  }
+
+  // A chip decides the ranking again, so a ranking set by hand is dropped
+  function onUseCaseChange(value) {
+    useCase = value;
+    explicitSort = null;
+    trackUseCaseSelected(value);
+    updateUrl({ use: useParam(value), sort: null });
   }
 </script>
 
@@ -310,18 +330,20 @@
     {initialGpuQuantity}
     presetFromUrl={initialHardware != null && initialHw.vram != null}
     {hwSummary}
+    {contextNote}
     onstatechange={onStateChange}
     onhardwarepicked={onHardwarePicked}
   />
 
   <section class="results-section" id="results">
     <h2>Results</h2>
+    <UseCaseChips value={useCase} onchange={onUseCaseChange} />
     {#if vram == null}
       <section class="empty">
         <p>Select a GPU or enter your VRAM to see which models you can run.</p>
       </section>
     {:else if HomeResults}
-      <HomeResults {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
+      <HomeResults {vram} {bandwidth} minContextK={effective.minContextK} minTokPerSec={effective.minTokPerSec} requiredFeatures={effective.requiredFeatures} {systemRamGB} sortBy={effective.sortBy} onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
     {:else}
       <!-- Hardware is set and the results chunk is on its way. GpuInput drops
            html.hw-preset on mount, so this keeps the answer's room reserved

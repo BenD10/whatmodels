@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createInputTracker, INPUT_TRACK_DELAY_MS, deviceClass, resetPageView, trackResultsSeen, trackRunCommandCopied } from './analytics.js';
+import { createInputTracker, INPUT_TRACK_DELAY_MS, deviceClass, resetPageView, trackResultsSeen, trackRunCommandCopied, trackUseCaseSelected } from './analytics.js';
 
 describe('trackRunCommandCopied', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -155,5 +155,16 @@ describe('createInputTracker', () => {
     const send = vi.fn();
     createInputTracker(send).flush();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('trackUseCaseSelected', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('captures use_case_selected with the chip', () => {
+    const capture = vi.fn();
+    vi.stubGlobal('window', { posthog: { capture } });
+    trackUseCaseSelected('coding');
+    expect(capture.mock.calls).toEqual([['use_case_selected', { use_case: 'coding' }]]);
   });
 });

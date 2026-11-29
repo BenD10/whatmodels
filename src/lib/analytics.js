@@ -30,6 +30,11 @@ export function trackFilterChanged(filterName, value) {
   capture('filter_changed', { filter_name: filterName, value });
 }
 
+/** A "What will you use it for?" chip picked on the home tool: general, coding, images or agents. */
+export function trackUseCaseSelected(useCase) {
+  capture('use_case_selected', { use_case: useCase });
+}
+
 /**
  * Wrap a tracking call for a free-form input (number or text field) so that a
  * burst of keystrokes or spinner clicks sends one event with the final value.
