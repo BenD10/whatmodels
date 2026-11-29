@@ -108,6 +108,8 @@ test.describe('without a CMP (blocked)', () => {
       await page.goto('/');
       await expect(page.locator('.empty')).toBeVisible();
       expect(posthogRequests).toEqual([]);
+      // The wait runs from the ads request, which a first interaction triggers
+      await page.mouse.wheel(0, 100);
       await expectLoaded(page, posthogRequests);
     });
   });

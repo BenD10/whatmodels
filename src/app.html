@@ -21,7 +21,32 @@
         });
       };
     </script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1518940644237605" crossorigin="anonymous"></script>
+    <script>
+      // AdSense (and Google's consent message, which comes with it) loads on the
+      // first interaction or 3 s after the load event, whichever is first, so its
+      // ~400 ms of main-thread work doesn't compete with the page while it
+      // renders and hydrates. The loader only adds a script tag: it changes no
+      // layout. Anchor ads and the consent message are overlays. Keep the delay
+      // in step with ADS_DELAY_MS in src/lib/consent.js (consent.test.js checks);
+      // __adsRequestedAt starts that file's wait for the consent message.
+      (function () {
+        var events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+        var done = false;
+        function load() {
+          if (done) return;
+          done = true;
+          events.forEach(function (e) { removeEventListener(e, load, { passive: true }); });
+          window.__adsRequestedAt = Date.now();
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1518940644237605';
+          s.crossOrigin = 'anonymous';
+          document.head.appendChild(s);
+        }
+        events.forEach(function (e) { addEventListener(e, load, { passive: true }); });
+        addEventListener('load', function () { setTimeout(load, 3000); });
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-prerender="true">
