@@ -143,6 +143,8 @@ for (const [name, path, act, wait] of SCENARIOS) {
       await context.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname),
         (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: '' }));
     }
+    // Never send analytics from a lab run: PostHog's scripts load, its event uploads don't
+    await context.route((u) => u.hostname === 'us.i.posthog.com' && !/^\/(flags|decide)/.test(u.pathname), (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     const page = await context.newPage();
     await page.addInitScript(observeEvents);
     const cdp = await context.newCDPSession(page);
