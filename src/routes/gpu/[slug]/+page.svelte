@@ -6,6 +6,7 @@
   import { SITE_NAME, SITE_URL, gpuShortName, jsonLdScript, memOptionIndex, modelSlug, toolQuery } from '$lib/site.js';
   import { gpuOgPath } from '$lib/og.js';
   import { tierTarget } from '$lib/redirects.js';
+  import { afterNextPaint } from '$lib/schedule.js';
   import ModelResults from '$lib/components/ModelResults.svelte';
   import AmazonButton from '$lib/components/AmazonButton.svelte';
   import AffiliateDisclosure from '$lib/components/AffiliateDisclosure.svelte';
@@ -25,8 +26,18 @@
   let config = $derived(configs.find((c) => c.memIdx === selectedMemIdx) ?? configs.at(-1));
   // `?mem=<GB>` opens on that option; read in the browser, as prerendering has no query string
   afterNavigate(({ to }) => {
-    selectedMemIdx = memOptionIndex(gpu, to?.url.searchParams.get('mem') ?? null);
+    selectedMemIdx = pressedMemIdx = memOptionIndex(gpu, to?.url.searchParams.get('mem') ?? null);
   });
+  // A memory button shows pressed at once; the page (every model row) follows
+  // in the task after that paint, so the tap isn't held up by the re-render
+  let pressedMemIdx = $state(null);
+  let pressed = $derived(configs.find((c) => c.memIdx === pressedMemIdx) ?? config);
+  let cancelPick = null;
+  function pickConfig(c) {
+    pressedMemIdx = c.memIdx;
+    cancelPick?.();
+    cancelPick = afterNextPaint(() => (selectedMemIdx = c.memIdx));
+  }
 
   let sortBy = $state('mmlu');
 
@@ -106,7 +117,7 @@
     <div class="configs" role="group" aria-label="Memory configuration">
       <span class="configs-label">Memory</span>
       {#each configs as c}
-        <button class:active={c === config} aria-pressed={c === config} onclick={() => (selectedMemIdx = c.memIdx)}>{c.vram} GB</button>
+        <button class:active={c === pressed} aria-pressed={c === pressed} onclick={() => pickConfig(c)}>{c.vram} GB</button>
       {/each}
     </div>
   {/if}
@@ -162,7 +173,7 @@
 
   <section>
     <h2 class="section-title">Every model on the {shortName}{#if configs.length > 1}{' '}({config.vram} GB){/if}</h2>
-    <ModelResults {models} gpus={data.upgradeGpus} vram={config.vram} bandwidth={config.bandwidth} bind:sortBy showTopPicks={false} pageType="gpu">
+    <ModelResults {models} gpus={data.upgradeGpus} vram={config.vram} bandwidth={config.bandwidth} bind:sortBy showTopPicks={false} pageType="gpu" prerendered>
       {#snippet beforeNoFit()}
         <!-- Below the results: its code loads on demand -->
         {#await import('$lib/components/NotifySignup.svelte') then { default: NotifySignup }}
