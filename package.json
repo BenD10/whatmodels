@@ -19,7 +19,7 @@
     "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@sveltejs/adapter-static": "^3.0.11",
-    "@sveltejs/kit": "^2.70.4",
+    "@sveltejs/kit": "^3.5.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "satori": "^0.64.3",
     "svelte": "^5.60.0",
