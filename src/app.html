@@ -29,19 +29,29 @@
       // layout. Anchor ads and the consent message are overlays. Keep the delay
       // in step with ADS_DELAY_MS in src/lib/consent.js (consent.test.js checks);
       // __adsRequestedAt starts that file's wait for the consent message.
+      // On an interaction the tag goes in after that interaction's next paint
+      // (Interaction to Next Paint), never inside its handler; the timer covers
+      // a hidden tab, where animation frames don't run.
       (function () {
         var events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
         var done = false;
-        function load() {
-          if (done) return;
-          done = true;
-          events.forEach(function (e) { removeEventListener(e, load, { passive: true }); });
-          window.__adsRequestedAt = Date.now();
+        var injected = false;
+        function inject() {
+          if (injected) return;
+          injected = true;
           var s = document.createElement('script');
           s.async = true;
           s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1518940644237605';
           s.crossOrigin = 'anonymous';
           document.head.appendChild(s);
+        }
+        function load() {
+          if (done) return;
+          done = true;
+          events.forEach(function (e) { removeEventListener(e, load, { passive: true }); });
+          window.__adsRequestedAt = Date.now();
+          requestAnimationFrame(function () { setTimeout(inject, 0); });
+          setTimeout(inject, 250);
         }
         events.forEach(function (e) { addEventListener(e, load, { passive: true }); });
         addEventListener('load', function () { setTimeout(load, 3000); });

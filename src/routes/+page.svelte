@@ -9,7 +9,8 @@
   import { explicitSortFor, parseExplicitSort, parseUseCase, resolveFilters, sortParam, useCaseDefaults, useParam } from '$lib/useCases.js';
   import { contextLabel } from '$lib/format.js';
   import { hardwareQuery, hardwareShortName, hardwareSummary } from '$lib/hardware.js';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import { afterNextPaint } from '$lib/schedule.js';
   import GpuInput from '$lib/components/GpuInput.svelte';
   import UseCaseChips from '$lib/components/UseCaseChips.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
@@ -181,6 +182,26 @@
   let hwName = $derived(vram != null ? hardwareShortName({ gpu, memGb, vram }) : null);
   let linkQuery = $derived(hardwareQuery({ gpu, memIdx, manualVram }));
 
+  // What the results show. The form's state above updates at once (the pressed
+  // chip, the picked GPU); the results follow it in the task after the next
+  // paint, so a tap paints within a frame instead of waiting a few hundred ms
+  // on a phone for every model row to re-render ($lib/schedule.js)
+  const resultsInput = () => ({
+    vram, bandwidth, systemRamGB,
+    minContextK: effective.minContextK, minTokPerSec: effective.minTokPerSec,
+    requiredFeatures: effective.requiredFeatures, sortBy: effective.sortBy,
+    linkQuery, hwName, gpuId, gpuName,
+  });
+  let shown = $state.raw(untrack(resultsInput));
+  let cancelShow = null;
+  $effect(() => {
+    const next = resultsInput();
+    cancelShow?.();
+    cancelShow = null;
+    if (Object.keys(next).every((k) => next[k] === shown[k])) return;
+    cancelShow = afterNextPaint(() => (shown = next));
+  });
+
   // Initial values passed to GpuInput (constant after parse, no need for $state)
   const initialGpuId = urlParams.gpuId;
   const initialMemIdx = urlParams.memIdx;
@@ -338,12 +359,12 @@
   <section class="results-section" id="results">
     <h2>Results</h2>
     <UseCaseChips value={useCase} onchange={onUseCaseChange} />
-    {#if vram == null}
+    {#if shown.vram == null}
       <section class="empty">
         <p>Select a GPU or enter your VRAM to see which models you can run.</p>
       </section>
     {:else if HomeResults}
-      <HomeResults {vram} {bandwidth} minContextK={effective.minContextK} minTokPerSec={effective.minTokPerSec} requiredFeatures={effective.requiredFeatures} {systemRamGB} sortBy={effective.sortBy} onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
+      <HomeResults vram={shown.vram} bandwidth={shown.bandwidth} minContextK={shown.minContextK} minTokPerSec={shown.minTokPerSec} requiredFeatures={shown.requiredFeatures} systemRamGB={shown.systemRamGB} sortBy={shown.sortBy} onsortchange={onSortChange} onseen={onResultsSeen} linkQuery={shown.linkQuery} hwName={shown.hwName} gpuId={shown.gpuId} gpuName={shown.gpuName} />
     {:else}
       <!-- Hardware is set and the results chunk is on its way. GpuInput drops
            html.hw-preset on mount, so this keeps the answer's room reserved

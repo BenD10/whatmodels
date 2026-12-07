@@ -1,9 +1,12 @@
 <script>
   import { base } from '$app/paths';
+  import { browser } from '$app/environment';
   import { TIGHT_FIT_CONTEXT_K, ALMOST_FITS_FACTOR, bucketModels, cheapestGpusFor, groupByBestStatus, splitAlmostFits, summarizeResults, topPick } from '$lib/calculations.js';
   import { contextLabel, tokLabel } from '$lib/format.js';
   import { trackFilterChanged } from '$lib/analytics.js';
   import { modelSlug } from '$lib/site.js';
+  import { afterNextPaint, whenIdle } from '$lib/schedule.js';
+  import { tick, untrack } from 'svelte';
   import ResultsSummary from '$lib/components/ResultsSummary.svelte';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
 
@@ -13,7 +16,7 @@
   // renders the pick with the `answer` snippet (pick, href) and each card's run
   // commands with `rowRun` (group), so the landing pages don't ship that code.
   // linkQuery (e.g. "?gpu=rtx-4060") rides on model links.
-  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null, linkQuery = '', answer = null, rowRun = null } = $props();
+  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null, linkQuery = '', answer = null, rowRun = null, prerendered = false } = $props();
 
   const modelHref = (name) => `${base}/model/${modelSlug(name)}${linkQuery}`;
 
@@ -36,10 +39,13 @@
     return { destroy: () => io.disconnect() };
   }
 
+  // The select shows the new value straight away; re-ranking every row waits
+  // for the task after that paint ($lib/schedule.js)
   function onSortByChange(e) {
-    sortBy = e.target.value;
-    trackFilterChanged('sort_by', sortBy);
-    onsortchange(sortBy);
+    const value = e.target.value;
+    trackFilterChanged('sort_by', value);
+    onsortchange(value);
+    afterNextPaint(() => (sortBy = value));
   }
 
   const FEATURE_LABELS = { vision: 'Vision', reasoning: 'Reasoning', tool_use: 'Tool use' };
@@ -119,6 +125,35 @@
   ]);
 
   let dialogs = $state({});
+
+  // The "View all" dialogs hold every model, closed: about nine in ten of the
+  // results' DOM nodes. Prerendered pages need them in the HTML (every model
+  // link), so they hydrate built. After that, when the results change, the
+  // lists are dropped and rebuilt one group at a time when the browser is
+  // idle, instead of inside the tap that changed them. builtFor[key] is the
+  // results object a group's list was built from.
+  let builtFor = $state.raw(untrack(() => (browser && !prerendered ? {} : { fits: results, tight: results, noFit: results })));
+  $effect(() => {
+    const current = results;
+    const cancels = [];
+    const next = (keys) => {
+      if (keys.length === 0) return;
+      cancels.push(whenIdle(() => {
+        builtFor = { ...builtFor, [keys[0]]: current };
+        next(keys.slice(1));
+      }));
+    };
+    next(untrack(() => ['fits', 'tight', 'noFit'].filter((k) => builtFor[k] !== current)));
+    return () => cancels.forEach((c) => c());
+  });
+
+  async function openDialog(key) {
+    if (builtFor[key] !== results) {
+      builtFor = { ...builtFor, [key]: results };
+      await tick();
+    }
+    dialogs[key]?.showModal();
+  }
   let hiddenOpen = $state(false);
 
   // The dialog's content fills it, so a click landing on the dialog itself is on the backdrop
@@ -290,7 +325,7 @@
         <p class="group-empty">Nothing within {ALMOST_FITS_FACTOR}× your memory.</p>
       {/if}
       {#if total > PREVIEW_COUNT || b.far.length > 0}
-        <button type="button" class="view-all" onclick={() => dialogs[b.key]?.showModal()}>
+        <button type="button" class="view-all" onclick={() => openDialog(b.key)}>
           View all {total}{b.far.length > 0 || b.key === 'noFit' ? " that don't fit" : ''} →
         </button>
       {/if}
@@ -302,6 +337,7 @@
             <h3 id="dialog-title-{b.key}">{b.dialogTitle ?? b.title} <span class="group-count">{total}</span></h3>
             <button type="button" class="dialog-close" onclick={() => dialogs[b.key]?.close()} aria-label="Close">✕</button>
           </div>
+          {#if builtFor[b.key] === results}
           <ul class="dialog-list">
             {#each b.list as g (g.name)}
               {@render modelItem(g, b.key)}
@@ -313,6 +349,7 @@
               {/each}
             {/if}
           </ul>
+          {/if}
         </div>
       </dialog>
     {/if}
@@ -659,6 +696,13 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
     padding-right: 0.25rem;
+  }
+
+  /* Opening a dialog lays out only the rows in view; the rest wait until
+     they're scrolled to (the size they remember once laid out) */
+  .dialog-list > li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 7rem;
   }
 
   .group-empty {
