@@ -1,5 +1,24 @@
 [
   {
+    "date": "2026-12-06",
+    "title": "Qwen4 35B A3B, MiniCPM5 15B A2.5B, Flint 1.1 and Hy4 Flash",
+    "summary": "Five new models, led by Qwen4 35B A3B, which fits a 48 GB setup with its full 1M context at Q4. MiniCPM5 15B A2.5B runs on a 12 GB card with 130K context. Also new: Flint 1.1, Tencent's Hy4 Flash, Nemotron 3.5 Bolt E2B and Intel's Arc Pro B65 Super.",
+    "models_added": [
+      "Qwen4 35B A3B",
+      "MiniCPM5 15B A2.5B",
+      "Flint 1.1 40B A2.5B",
+      "Hy4 Flash",
+      "Nemotron 3.5 Bolt E2B"
+    ],
+    "gpus_added": [
+      "arc-pro-b65-super"
+    ],
+    "corrections": [
+      "DeepSeek R1 0528's MMLU-Pro is 85.0, not 90.8 (the old figure was plain MMLU).",
+      "Qwen3.5 397B A17B's MMLU-Pro is 87.8, not 87.0, and Qwen3.5 122B A10B's is 86.7, not 85.0."
+    ]
+  },
+  {
     "date": "2026-11-28",
     "title": "GPT-OSS 120B, Inkling 2 Mini, MiniCPM5 2B and four more K2-Horizon sizes",
     "summary": "Eleven new models, led by OpenAI's GPT-OSS 120B, which fits in 64 GB with its full 128K context, and Inkling 2 Mini, which fits a 24 GB card with 213K context. Also new: MiniCPM5 2B, MiniCPM-V 4.7 1B, K2-Horizon from 0.9B to 375B, Inkling 2 Small, Ling 3.2 Air and Mellum2.1 Instruct.",

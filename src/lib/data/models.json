@@ -4753,5 +4753,197 @@
     ],
     "notes": "MoE: 379.2B stored (375B headline), 23B active (192 routed experts, 8 per token, plus 1 shared; first 3 layers dense). IFM (MBZUAI) flagship of the K2-Horizon family. 61 full-attention layers (8 KV heads, head_dim 128), no sliding window, so KV cost grows quickly at its native 512K context. SWE-bench Pro 42.6 and Terminal-Bench 2.1 70.2 on the card; SWE-bench Verified and MMLU-Pro not published. IFM ships no GGUF; bartowski Q4_K_M (7 shards) and Q8_0 (11 shards), quantized with mainline llama.cpp b11462. Active params: 23B (model card). Apache 2.0. GGUF Q8_0 file size.",
     "active_weight_gb": 22.77
+  },
+  {
+    "id": "qwen4-35b-a3b-q4",
+    "name": "Qwen4 35B A3B",
+    "params_b": 56.82,
+    "quantization": "Q4_K_M",
+    "weight_gb": 34.75,
+    "gguf_repo": "bartowski/Qwen4-35B-A3B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.019,
+    "max_context_k": 1024,
+    "layers": 40,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Qwen4 hybrid MoE (released 2026-12-03): 40 layers in a 3:1 pattern of Gated DeltaNet linear attention and Qwen Sparse Attention (QSA); only the 10 QSA layers hold a growing cache (2 KV heads, head_dim 256; the small indexer key cache is ignored, as for the GLM rows). 256 experts, 8 routed + 1 shared, 3B active. 56.82B stored parameters: 35B core plus 20B n-gram (per-layer) embeddings and a 2B MTP block. weight_gb is the full file, following the Gemma 4 E-model precedent; llama.cpp's default lazy loading reads the n-gram table from disk, so real memory use is lower. Native 1M context. Q4_K_M from bartowski (unsloth has only UD at 4-bit); Q8_0 from unsloth, mmproj and MTP files excluded. ggml-org's files keep the n-gram table at IQ4_NL, so they aren't standard. Needs llama.cpp with qwen4_moe (PR #33626, merged 2026-12-03). The card's benchmark tables are images; no MMLU-Pro or SWE-bench Verified in text (DeepSWE 61.8 not used). Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 1.83
+  },
+  {
+    "id": "qwen4-35b-a3b-q8",
+    "name": "Qwen4 35B A3B",
+    "params_b": 56.82,
+    "quantization": "Q8_0",
+    "weight_gb": 55.87,
+    "gguf_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "gguf_shards": 2,
+    "kv_per_1k_gb": 0.019,
+    "max_context_k": 1024,
+    "layers": 40,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Qwen4 hybrid MoE (released 2026-12-03): 40 layers in a 3:1 pattern of Gated DeltaNet linear attention and Qwen Sparse Attention (QSA); only the 10 QSA layers hold a growing cache (2 KV heads, head_dim 256; the small indexer key cache is ignored, as for the GLM rows). 256 experts, 8 routed + 1 shared, 3B active. 56.82B stored parameters: 35B core plus 20B n-gram (per-layer) embeddings and a 2B MTP block. weight_gb is the full file, following the Gemma 4 E-model precedent; llama.cpp's default lazy loading reads the n-gram table from disk, so real memory use is lower. Native 1M context. Q4_K_M from bartowski (unsloth has only UD at 4-bit); Q8_0 from unsloth, mmproj and MTP files excluded. ggml-org's files keep the n-gram table at IQ4_NL, so they aren't standard. Needs llama.cpp with qwen4_moe (PR #33626, merged 2026-12-03). The card's benchmark tables are images; no MMLU-Pro or SWE-bench Verified in text (DeepSWE 61.8 not used). Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.95
+  },
+  {
+    "id": "hy4-flash-q4",
+    "name": "Hy4 Flash",
+    "params_b": 220.25,
+    "quantization": "Q4_K_M",
+    "weight_gb": 132.16,
+    "gguf_repo": "bartowski/Hy4-flash-GGUF",
+    "gguf_shards": 5,
+    "kv_per_1k_gb": 0.013,
+    "max_context_k": 1024,
+    "layers": 42,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Tencent's Hy4 flash MoE (instruct, released 2026-11-17): 155.5B backbone plus 63.5B Engram n-gram embeddings, 0.43B vision encoder; 11.3B active (16 of 512 routed experts plus 1 shared). 42 layers, all MLA (kv_lora_rank 512 + 64 RoPE): 12 sparse-attention layers hold a growing cache, 30 sliding-window layers (512 tokens) don't; the sparse indexer's key cache is ignored, as for the GLM rows. weight_gb is the full file including the Engram tables (Gemma 4 E-model precedent). 1M context. bartowski Q4_K_M (5 shards) and Q8_0 (7 shards), mmproj excluded; Tencent's AngelSlim Q4_K_M is 156.79 GiB, well above a standard file. Mainline llama.cpp supports hy_v4_flash. MMLU-Pro 73.9 on the card is the base model's 5-shot score, not used; no SWE-bench Verified. Tencent Hy license. GGUF Q4_K_M file size.",
+    "active_weight_gb": 6.78
+  },
+  {
+    "id": "hy4-flash-q8",
+    "name": "Hy4 Flash",
+    "params_b": 220.25,
+    "quantization": "Q8_0",
+    "weight_gb": 216.83,
+    "gguf_repo": "bartowski/Hy4-flash-GGUF",
+    "gguf_shards": 7,
+    "kv_per_1k_gb": 0.013,
+    "max_context_k": 1024,
+    "layers": 42,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": null,
+    "features": [
+      "vision",
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Tencent's Hy4 flash MoE (instruct, released 2026-11-17): 155.5B backbone plus 63.5B Engram n-gram embeddings, 0.43B vision encoder; 11.3B active (16 of 512 routed experts plus 1 shared). 42 layers, all MLA (kv_lora_rank 512 + 64 RoPE): 12 sparse-attention layers hold a growing cache, 30 sliding-window layers (512 tokens) don't; the sparse indexer's key cache is ignored, as for the GLM rows. weight_gb is the full file including the Engram tables (Gemma 4 E-model precedent). 1M context. bartowski Q4_K_M (5 shards) and Q8_0 (7 shards), mmproj excluded; Tencent's AngelSlim Q4_K_M is 156.79 GiB, well above a standard file. Mainline llama.cpp supports hy_v4_flash. MMLU-Pro 73.9 on the card is the base model's 5-shot score, not used; no SWE-bench Verified. Tencent Hy license. GGUF Q8_0 file size.",
+    "active_weight_gb": 11.12
+  },
+  {
+    "id": "flint-1.1-40b-a2.5b-q4",
+    "name": "Flint 1.1 40B A2.5B",
+    "params_b": 39.79,
+    "quantization": "Q4_K_M",
+    "weight_gb": 23.61,
+    "gguf_repo": "bartowski/flint-v1.1-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.027,
+    "max_context_k": 256,
+    "layers": 49,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": 76.6,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Recursive's coding-agent MoE, version 1.1 (released 2026-12-01; same architecture as Flint): 39.8B total, ~2.5B active (256 experts, 6 per token, plus shared expert). 49 layers: 14 full-attention (4 KV heads, head_dim 128, no positional encoding) and 35 sliding-window (513 tokens), so only the full-attention layers grow the KV cache. 262K context. SWE-bench Verified 76.6 (mini-swe-agent, card); SWE-bench Pro v2 91.5 and Terminal-Bench 2.1 64.5 not used. MMLU-Pro not published. bartowski Q4_K_M and Q8_0 (ggml-org's Q4_K_M is 21.78 GiB). Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 1.48
+  },
+  {
+    "id": "flint-1.1-40b-a2.5b-q8",
+    "name": "Flint 1.1 40B A2.5B",
+    "params_b": 39.79,
+    "quantization": "Q8_0",
+    "weight_gb": 39.44,
+    "gguf_repo": "bartowski/flint-v1.1-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.027,
+    "max_context_k": 256,
+    "layers": 49,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": 76.6,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "Recursive's coding-agent MoE, version 1.1 (released 2026-12-01; same architecture as Flint): 39.8B total, ~2.5B active (256 experts, 6 per token, plus shared expert). 49 layers: 14 full-attention (4 KV heads, head_dim 128, no positional encoding) and 35 sliding-window (513 tokens), so only the full-attention layers grow the KV cache. 262K context. SWE-bench Verified 76.6 (mini-swe-agent, card); SWE-bench Pro v2 91.5 and Terminal-Bench 2.1 64.5 not used. MMLU-Pro not published. bartowski Q4_K_M and Q8_0 (ggml-org's Q4_K_M is 21.78 GiB). Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.48
+  },
+  {
+    "id": "minicpm5-15b-a2.5b-q4",
+    "name": "MiniCPM5 15B A2.5B",
+    "params_b": 15.0,
+    "quantization": "Q4_K_M",
+    "weight_gb": 8.49,
+    "gguf_repo": "openbmb/MiniCPM5-15B-A2.5B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.027,
+    "max_context_k": 512,
+    "layers": 28,
+    "mmlu_score": 83.5,
+    "mmlu_kind": "pro",
+    "swe_bench_score": 68.4,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's MiniCPM5 MoE (released 2026-11-18): 15B total, 2.5B active. 28 layers, all full attention (2 KV heads, head_dim 128). 512K context. MMLU-Pro 83.5 and SWE-bench Verified 68.4 from the card's benchmark chart. Official OpenBMB GGUF (llama.cpp b12847 or later); the LCO, Q3_gud and DSpark repos are separate variants, not used. Apache 2.0. GGUF Q4_K_M file size.",
+    "active_weight_gb": 1.42
+  },
+  {
+    "id": "minicpm5-15b-a2.5b-q8",
+    "name": "MiniCPM5 15B A2.5B",
+    "params_b": 15.0,
+    "quantization": "Q8_0",
+    "weight_gb": 14.87,
+    "gguf_repo": "openbmb/MiniCPM5-15B-A2.5B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.027,
+    "max_context_k": 512,
+    "layers": 28,
+    "mmlu_score": 83.5,
+    "mmlu_kind": "pro",
+    "swe_bench_score": 68.4,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "OpenBMB's MiniCPM5 MoE (released 2026-11-18): 15B total, 2.5B active. 28 layers, all full attention (2 KV heads, head_dim 128). 512K context. MMLU-Pro 83.5 and SWE-bench Verified 68.4 from the card's benchmark chart. Official OpenBMB GGUF (llama.cpp b12847 or later); the LCO, Q3_gud and DSpark repos are separate variants, not used. Apache 2.0. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.48
+  },
+  {
+    "id": "nemotron-3.5-bolt-e2b-q4",
+    "name": "Nemotron 3.5 Bolt E2B",
+    "params_b": 5.12,
+    "quantization": "Q4_K_M",
+    "weight_gb": 3.81,
+    "gguf_repo": "nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-2GB",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.006,
+    "max_context_k": 64,
+    "layers": 35,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": null,
+    "features": [
+      "tool_use",
+      "reasoning"
+    ],
+    "notes": "NVIDIA post-train of Gemma 4 E2B for on-device assistants (text in, text out; released 2026-11-18). 5.1B parameters stored including per-layer embeddings (~2B effective). 35 layers: 28 sliding-window (512) and 7 full-attention (1 KV head, global head_dim 512); the last 20 layers reuse earlier KV caches, so only 3 full-attention layers grow the cache. Context recorded at the card's 64K (the config allows 128K), as for Bolt E4B. Q4_K_M only, from NVIDIA's official GGUF; no standard Q8_0 exists. MMLU-Pro and SWE-bench Verified not published. OpenMDW 1.1. GGUF Q4_K_M file size."
   }
 ]

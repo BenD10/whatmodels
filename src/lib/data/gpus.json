@@ -984,6 +984,15 @@
     "amazon_search": "AMD Ryzen AI Max+ 395 mini PC"
   },
   {
+    "id": "arc-pro-b65-super",
+    "name": "Arc Pro B65 Super",
+    "manufacturer": "Intel",
+    "vram_gb": 32,
+    "bandwidth_gbps": 608,
+    "msrp_usd": null,
+    "amazon_search": "Intel Arc Pro B65 Super"
+  },
+  {
     "id": "arc-pro-b65",
     "name": "Arc Pro B65",
     "manufacturer": "Intel",
