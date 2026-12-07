@@ -14,6 +14,10 @@
           api_host: 'https://us.i.posthog.com',
           person_profiles: 'anonymous',
           respect_dnt: true,
+          // No session replay (its ~72 KiB recorder ran on every visit and
+          // competed with taps on phones) and no surveys (there are none)
+          disable_session_recording: true,
+          disable_surveys: true,
           // Consent given back after an earlier withdrawal (which opted out)
           loaded: function (ph) {
             if (ph.has_opted_out_capturing()) ph.opt_in_capturing();
