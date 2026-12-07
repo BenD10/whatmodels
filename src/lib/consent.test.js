@@ -310,4 +310,9 @@ describe('the ad loader in src/app.html', () => {
   it('has no AdSense script tag of its own in the head', () => {
     expect(html).not.toMatch(/<script[^>]*src="https:\/\/pagead2/);
   });
+
+  it('starts PostHog without session replay or surveys (main-thread cost on phones)', () => {
+    expect(html).toContain('disable_session_recording: true');
+    expect(html).toContain('disable_surveys: true');
+  });
 });
