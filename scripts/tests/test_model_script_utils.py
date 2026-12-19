@@ -102,6 +102,20 @@ class ResolveGgufSizesTest(unittest.TestCase):
         )
         self.assertEqual(resolve_gguf_sizes("x", info), {})
 
+    def test_dflash_heads_are_not_weights(self):
+        # Shape of unsloth/Muse-Glimmer-1.5-30B-GGUF: a real Q8_0, but the only
+        # Q4_K_M files are a 1.75 GB DFlash draft head and the vision projector.
+        info = self.repo(
+            ("Model-Q8_0.gguf", 28),
+            ("Model-UD-Q4_K_XL.gguf", 15),
+            ("dflash-Model-Q4_K_M.gguf", 1.75),
+            ("dflash/dflash-Model-Q8_0.gguf", 2.76),
+            ("mmproj-Model-Q4_K_M.gguf", 1.55),
+        )
+        sizes = resolve_gguf_sizes("x", info)
+        self.assertEqual(set(sizes), {"Q8_0"})
+        self.assertEqual(sizes["Q8_0"]["size_gb"], 28.0)
+
     def test_shards_are_summed(self):
         info = self.repo(
             ("Q8_0/Model-Q8_0-00001-of-00002.gguf", 100),

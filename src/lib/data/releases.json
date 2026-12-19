@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-19",
+    "title": "Muse Glimmer 1.5 30B, Sage-Evolve 35B A3B and MiniCPM5 1B",
+    "summary": "Three new models, led by Meta's Muse Glimmer 1.5 30B, which fits a 24 GB card at Q4 with 656K context. Also new: Shanghai AI Laboratory's Sage-Evolve 35B A3B, with 203K context on 24 GB, and OpenBMB's MiniCPM5 1B, which runs its full 128K context on a 4 GB card.",
+    "models_added": [
+      "Muse Glimmer 1.5 30B",
+      "Sage-Evolve 35B A3B",
+      "MiniCPM5 1B"
+    ],
+    "gpus_added": [],
+    "corrections": []
+  },
+  {
     "date": "2026-12-06",
     "title": "Qwen4 35B A3B, MiniCPM5 15B A2.5B, Flint 1.1 and Hy4 Flash",
     "summary": "Five new models, led by Qwen4 35B A3B, which fits a 48 GB setup with its full 1M context at Q4. MiniCPM5 15B A2.5B runs on a 12 GB card with 130K context. Also new: Flint 1.1, Tencent's Hy4 Flash, Nemotron 3.5 Bolt E2B and Intel's Arc Pro B65 Super.",
