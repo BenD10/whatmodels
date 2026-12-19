@@ -27,6 +27,7 @@ AUX_FILE_PATTERNS = (
     re.compile(r"(^|/)mtp[-_/]", re.I),         # multi-token-prediction head
     re.compile(r"(^|/)draft[-_.]", re.I),       # speculative-decoding draft model
     re.compile(r"(^|/)dspark[-_/]", re.I),      # DSpark speculative-decoding draft head
+    re.compile(r"(^|/)dflash[-_/]", re.I),      # DFlash speculative-decoding draft head
 )
 
 SHARD_RE = re.compile(r"^(?P<base>.+)-(?P<idx>\d{5})-of-(?P<total>\d{5})\.gguf$", re.I)
@@ -100,7 +101,7 @@ def gguf_families(repo_info: dict) -> list[dict]:
     """Group a repo's weight GGUFs into shard families, one per file set.
 
     Returns [{"quant", "key", "files", "size", "count", "total", "complete"}],
-    sorted by quant then key. Auxiliary files (mmproj / MTP / draft / dspark
+    sorted by quant then key. Auxiliary files (mmproj / MTP / draft / dspark / dflash
     heads) and GGUFs with no recognised quantization are left out; a multi-part
     GGUF ("-00001-of-00009.gguf") is one family whose size is its shards' sum.
     """
