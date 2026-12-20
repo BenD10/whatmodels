@@ -14,9 +14,9 @@ export const AD_CLIENT = 'ca-pub-1518940644237605';
 
 /** @type {Record<'home_start'|'home_results'|'model', string|null>} */
 export const AD_SLOTS = {
-  home_start: null, // home, under "Select a GPU…", before any hardware is set
-  home_results: null, // home, after the "Runs well" group
-  model: null, // model pages, after the run commands
+  home_start: '8644457833', // home, under "Select a GPU…", before any hardware is set
+  home_results: '9131542990', // home, after the "Runs well" group
+  model: '7818461323', // model pages, after the run commands
 };
 
 /** A unit is requested once it's this close to the screen: ads nobody scrolls to aren't loaded. */
