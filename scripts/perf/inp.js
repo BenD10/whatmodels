@@ -3,7 +3,7 @@
 // Chrome's own Event Timing entries (the data INP is built from).
 //
 //   npm run build && npm run preview -- --port 4180 &
-//   node scripts/perf/inp.js http://127.0.0.1:4180 [--runs 5] [--third-parties] [--only <regex>]
+//   node scripts/perf/inp.js http://127.0.0.1:4180 [--runs 5] [--third-parties] [--only <text in the name>]
 //
 // Each scenario opens a fresh page, waits for it to settle, does one thing and
 // reports the slowest interaction that thing produced (duration = input delay
@@ -135,7 +135,7 @@ function median(xs) {
 const browser = await chromium.launch();
 const results = [];
 for (const [name, path, act, wait] of SCENARIOS) {
-  if (only && !new RegExp(only).test(name)) continue;
+  if (only && !name.includes(only)) continue;
   const worst = [];
   for (let i = 0; i < runs; i++) {
     const context = await browser.newContext({ ...devices['Pixel 7'] });
