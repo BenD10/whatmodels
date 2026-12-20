@@ -931,3 +931,29 @@ export function upgradeOptionsFor(gpu, gpus, limit = 2) {
     .sort((a, b) => a.vram_gb - b.vram_gb)
     .slice(0, limit);
 }
+
+/**
+ * What the next GPUs up would add to the visitor's results: upgradeOptionsFor
+ * the VRAM they have, each with how many more models would run well under the
+ * same filters. Upgrades that add nothing are left out.
+ *
+ * @param {Array} models
+ * @param {Array} gpus  GPU objects from gpus.json
+ * @param {{ vram: number, bandwidth?: number|null, systemRamGB?: number|null }} hardware
+ *   vram: the total in use now (all GPUs)
+ * @param {{ minContextK?: number|null, minTokPerSec?: number|null, requiredFeatures?: string[] }} [filters]
+ * @returns {Array<{ gpu: object, runsWell: number, gain: number }>} smallest VRAM first
+ */
+export function upgradeGainsFor(models, gpus, { vram, bandwidth = null, systemRamGB = null }, { minContextK = null, minTokPerSec = null, requiredFeatures = [] } = {}) {
+  if (vram == null) return [];
+  const countFits = (v, bw) =>
+    summarizeResults(bucketModels(models, v, bw, minContextK, minTokPerSec, requiredFeatures, 'mmlu', systemRamGB)).counts.fits;
+  const now = countFits(vram, bandwidth);
+  return upgradeOptionsFor({ vram_gb: vram }, gpus)
+    .map((gpu) => {
+      // Speed unknown now (VRAM entered by hand): don't hold the upgrade to a speed filter either
+      const runsWell = countFits(gpu.vram_gb, bandwidth == null ? null : effectiveBandwidth(gpu));
+      return { gpu, runsWell, gain: runsWell - now };
+    })
+    .filter((u) => u.gain > 0);
+}

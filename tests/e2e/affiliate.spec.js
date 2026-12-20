@@ -67,6 +67,27 @@ test.describe('US visitors', () => {
     expect(events.at(-1)).toMatchObject({ page_type: 'home', placement: 'results_upgrade', marketplace: 'us' });
     expect(events.at(-1).gpu_id).toBeTruthy();
   });
+
+  test('home: the next GPUs up show how many models they add, and clicks are tracked', async ({ page }) => {
+    await page.goto('/?gpu=rtx-4060');
+    const block = page.locator('.home-upgrade');
+    await expect(block.locator('li')).toHaveCount(2);
+    for (const item of await block.locator('li').all()) {
+      await expect(item).toContainText(/\+\d+ models? that run well/);
+      await expectAffiliateLink(item.locator('.amazon-btn'), { domain: 'www.amazon.com', tag: 'whatmodels08-20' });
+    }
+    await expect(block.locator('.disclosure')).toBeVisible();
+
+    const [popup] = await Promise.all([page.waitForEvent('popup'), block.locator('.amazon-btn').first().click()]);
+    expect(popup.url()).toContain('tag=whatmodels08-20');
+    expect((await affiliateEvents(page)).at(-1)).toMatchObject({ page_type: 'home', placement: 'home_upgrade', marketplace: 'us' });
+  });
+
+  test('home: a Mac gets no graphics card suggestions', async ({ page }) => {
+    await page.goto('/?gpu=m5-pro&mem=24');
+    await expect(page.locator('.top-pick')).toBeVisible();
+    await expect(page.locator('.home-upgrade')).toHaveCount(0);
+  });
 });
 
 test.describe('Canadian visitors', () => {

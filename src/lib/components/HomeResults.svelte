@@ -9,6 +9,7 @@
   import ModelResults from '$lib/components/ModelResults.svelte';
   import TopPick from '$lib/components/TopPick.svelte';
   import RowRun from '$lib/components/RowRun.svelte';
+  import HomeUpgrade from '$lib/components/HomeUpgrade.svelte';
 
   // hwName: the hardware in a few words for the top pick ("RTX 4090");
   // gpuId / gpuName: for the email signup; the rest as ModelResults takes them
@@ -16,6 +17,9 @@
     vram, bandwidth, minContextK, minTokPerSec, requiredFeatures, systemRamGB,
     sortBy = $bindable('mmlu'), onsortchange, onseen, linkQuery, hwName, gpuId, gpuName,
   } = $props();
+
+  // A graphics card is no upgrade for a Mac
+  let canUpgrade = $derived(gpus.find((g) => g.id === gpuId)?.manufacturer !== 'Apple');
 </script>
 
 <ModelResults {models} {gpus} {vram} {bandwidth} {minContextK} {minTokPerSec} {requiredFeatures} {systemRamGB} bind:sortBy {onsortchange} {onseen} {linkQuery}>
@@ -24,6 +28,11 @@
   {/snippet}
   {#snippet rowRun(group)}
     <RowRun {group} />
+  {/snippet}
+  {#snippet beforeNoFit()}
+    {#if canUpgrade}
+      <HomeUpgrade {models} {gpus} hardware={{ vram, bandwidth, systemRamGB }} filters={{ minContextK, minTokPerSec, requiredFeatures }} />
+    {/if}
   {/snippet}
 </ModelResults>
 {#if vram != null}
