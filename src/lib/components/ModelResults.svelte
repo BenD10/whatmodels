@@ -13,7 +13,7 @@
   // renders the pick with the `answer` snippet (pick, href) and each card's run
   // commands with `rowRun` (group), so the landing pages don't ship that code.
   // linkQuery (e.g. "?gpu=rtx-4060") rides on model links.
-  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null, linkQuery = '', answer = null, rowRun = null } = $props();
+  let { models, gpus, vram, bandwidth = null, minContextK = null, minTokPerSec = null, requiredFeatures = [], systemRamGB = null, sortBy = $bindable('mmlu'), onsortchange = () => {}, afterFits = null, beforeNoFit = null, showTopPicks = true, pageType = 'home', onseen = null, linkQuery = '', answer = null, rowRun = null } = $props();
 
   const modelHref = (name) => `${base}/model/${modelSlug(name)}${linkQuery}`;
 
@@ -360,6 +360,8 @@
     </div>
 
     {@render group(buckets[0])}
+    <!-- Optional content after the first group (the home tool's ad) -->
+    {@render afterFits?.()}
     {@render group(buckets[1])}
 
     <!-- Models that run but fail a filter the user set: listed, collapsed, with the reason -->
@@ -377,7 +379,7 @@
       </details>
     {/if}
 
-    <!-- Optional content before the doesn't-fit group (the email signup on GPU and VRAM pages) -->
+    <!-- Optional content before the doesn't-fit group (the email signup on GPU pages, upgrades on the home tool) -->
     {@render beforeNoFit?.()}
 
     {@render group(buckets[2])}

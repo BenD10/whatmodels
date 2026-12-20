@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcMaxContext, calcMaxContextWithOffload, calcMultiGpuResources, calcOffloadConfig, calcOffloadPenalty, calcTokPerSec, qualityTier, codingQualityTier, bucketModels, groupVariants, calcVramForContext, gpuConfigs, topModelsByScore, bestVariantFor, gpusForModel, summarizeResults, groupByBestStatus, cheapestGpusFor, upgradeOptionsFor, MIN_UPGRADE_VRAM_GB, GOOD_QUALITY_MMLU, INFERENCE_OVERHEAD_GB, GIB_IN_GB, MOE_TOKEN_OVERHEAD_MS, APPLE_ULTRA_BANDWIDTH_EFFICIENCY, effectiveBandwidth, isAppleUltra, TIGHT_FIT_CONTEXT_K, OFFLOAD_RESERVED_CONTEXT_K, MAX_OFFLOAD_RATIO, ALMOST_FITS_FACTOR, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL, shortfallGB, splitAlmostFits, topPick } from './calculations.js';
+import { calcMaxContext, calcMaxContextWithOffload, calcMultiGpuResources, calcOffloadConfig, calcOffloadPenalty, calcTokPerSec, qualityTier, codingQualityTier, bucketModels, groupVariants, calcVramForContext, gpuConfigs, topModelsByScore, bestVariantFor, gpusForModel, summarizeResults, groupByBestStatus, cheapestGpusFor, upgradeOptionsFor, upgradeGainsFor, MIN_UPGRADE_VRAM_GB, GOOD_QUALITY_MMLU, INFERENCE_OVERHEAD_GB, GIB_IN_GB, MOE_TOKEN_OVERHEAD_MS, APPLE_ULTRA_BANDWIDTH_EFFICIENCY, effectiveBandwidth, isAppleUltra, TIGHT_FIT_CONTEXT_K, OFFLOAD_RESERVED_CONTEXT_K, MAX_OFFLOAD_RATIO, ALMOST_FITS_FACTOR, TOP_PICK_MIN_TOK_PER_SEC, TOP_PICK_FALLBACK_POOL, shortfallGB, splitAlmostFits, topPick } from './calculations.js';
 import allGpus from './data/gpus.json';
 
 // ---------------------------------------------------------------------------
@@ -1358,6 +1358,35 @@ describe('upgradeOptionsFor', () => {
 
   it('measures from the largest memory option of multi-config chips', () => {
     expect(upgradeOptionsFor(shopGpus.at(-1), shopGpus)).toEqual([]);
+  });
+});
+
+describe('upgradeGainsFor', () => {
+  const models = [smallModel, mediumModel, largeModel];
+
+  it('counts the models each upgrade adds, leaving out upgrades that add none', () => {
+    // 8 GB: only Test Small runs well. 12 GB: Test Medium has 3.01 / 0.25 = 12K (tight), so no gain.
+    // 24 GB: 15.01 / 0.25 = 60K → runs well, one more. upgradeOptionsFor(limit 2) stops at 16 GB,
+    // where it has 7.01 / 0.25 = 28K (tight), so from 8 GB nothing is gained
+    expect(upgradeGainsFor(models, shopGpus, { vram: 8, bandwidth: 400 })).toEqual([]);
+    const from12 = upgradeGainsFor(models, shopGpus, { vram: 12, bandwidth: 456 });
+    expect(from12.map((u) => [u.gpu.id, u.runsWell, u.gain])).toEqual([['huge-24', 2, 1]]);
+  });
+
+  it('applies the same filters to both sides', () => {
+    // 24 GB gives Test Medium 60K: under a 64K minimum it adds nothing
+    expect(upgradeGainsFor(models, shopGpus, { vram: 12, bandwidth: 456 }, { minContextK: 64 })).toEqual([]);
+  });
+
+  it('ignores a speed filter while the speed now is unknown (VRAM entered by hand)', () => {
+    expect(upgradeGainsFor(models, shopGpus, { vram: 12 }, { minTokPerSec: 5000 }).map((u) => u.gain)).toEqual([1]);
+    expect(upgradeGainsFor(models, shopGpus, { vram: 12, bandwidth: 456 }, { minTokPerSec: 5000 })).toEqual([]);
+  });
+
+  it('suggests nothing without VRAM or above the largest card', () => {
+    expect(upgradeGainsFor(models, shopGpus, { vram: null })).toEqual([]);
+    expect(upgradeGainsFor(models, shopGpus, { vram: 24, bandwidth: 1008 })).toEqual([]);
+    expect(upgradeGainsFor([], shopGpus, { vram: 12 })).toEqual([]);
   });
 });
 
