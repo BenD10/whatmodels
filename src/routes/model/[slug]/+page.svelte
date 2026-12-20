@@ -4,6 +4,7 @@
   import { contextLabel, tokLabel } from '$lib/format.js';
   import { hardwareParams, hardwareToolQuery } from '$lib/hardware.js';
   import CheapestGpus from '$lib/components/CheapestGpus.svelte';
+  import AdSlot from '$lib/components/AdSlot.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
   import RunCommand from '$lib/components/RunCommand.svelte';
   import { trackRunCommandCopied } from '$lib/analytics.js';
@@ -220,6 +221,8 @@
       {/each}
     </section>
   {/if}
+
+  <AdSlot placement="model" />
 
   {#if cheapestToBuy.length > 0}
     <section>

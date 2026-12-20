@@ -9,6 +9,7 @@
   import ModelResults from '$lib/components/ModelResults.svelte';
   import TopPick from '$lib/components/TopPick.svelte';
   import RowRun from '$lib/components/RowRun.svelte';
+  import AdSlot from '$lib/components/AdSlot.svelte';
   import HomeUpgrade from '$lib/components/HomeUpgrade.svelte';
 
   // hwName: the hardware in a few words for the top pick ("RTX 4090");
@@ -28,6 +29,9 @@
   {/snippet}
   {#snippet rowRun(group)}
     <RowRun {group} />
+  {/snippet}
+  {#snippet afterFits()}
+    <AdSlot placement="home_results" />
   {/snippet}
   {#snippet beforeNoFit()}
     {#if canUpgrade}

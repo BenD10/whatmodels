@@ -13,6 +13,7 @@
   import GpuInput from '$lib/components/GpuInput.svelte';
   import UseCaseChips from '$lib/components/UseCaseChips.svelte';
   import OgImage from '$lib/components/OgImage.svelte';
+  import AdSlot from '$lib/components/AdSlot.svelte';
   import { loadHomeResults, prefetchHomeResultsWhenIdle } from '$lib/homeResults.js';
 
   let { data } = $props();
@@ -342,6 +343,7 @@
       <section class="empty">
         <p>Select a GPU or enter your VRAM to see which models you can run.</p>
       </section>
+      <AdSlot placement="home_start" />
     {:else if HomeResults}
       <HomeResults {vram} {bandwidth} minContextK={effective.minContextK} minTokPerSec={effective.minTokPerSec} requiredFeatures={effective.requiredFeatures} {systemRamGB} sortBy={effective.sortBy} onsortchange={onSortChange} onseen={onResultsSeen} {linkQuery} {hwName} {gpuId} {gpuName} />
     {:else}
