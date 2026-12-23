@@ -155,6 +155,8 @@
     dialogs[key]?.showModal();
   }
   let hiddenOpen = $state(false);
+  // Models whose "GPUs that can run this" list has been opened (see modelItem)
+  let upgradeOpened = $state.raw(new Set());
 
   // The dialog's content fills it, so a click landing on the dialog itself is on the backdrop
   function closeOnBackdrop(e) {
@@ -298,9 +300,13 @@
       {@render rowRun?.(g)}
     {/if}
     {#if key !== 'fits' && upgradeSuggestions.has(g.name)}
-      <details class="upgrade">
+      <!-- The list renders once opened: closed, every card's three picks were
+           about 2 KiB gzipped of each GPU page's HTML (most in the dialogs) -->
+      <details class="upgrade" ontoggle={(e) => { if (e.currentTarget.open) upgradeOpened = new Set(upgradeOpened).add(g.name); }}>
         <summary>GPUs that can run this</summary>
-        <CheapestGpus picks={upgradeSuggestions.get(g.name)} {pageType} placement="results_upgrade" />
+        {#if upgradeOpened.has(g.name)}
+          <CheapestGpus picks={upgradeSuggestions.get(g.name)} {pageType} placement="results_upgrade" />
+        {/if}
       </details>
     {/if}
   </li>

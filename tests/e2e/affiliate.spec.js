@@ -52,6 +52,8 @@ test.describe('US visitors', () => {
   test('results suggest bigger GPUs for models that don\'t fit, and clicks are tracked', async ({ page }) => {
     await page.goto('/?gpu=rtx-4060');
     const upgrade = page.locator('#group-noFit details.upgrade').first();
+    // Closed lists aren't rendered (they were most of a GPU page's HTML)
+    await expect(upgrade.locator('.gpu-picks')).toHaveCount(0);
     await upgrade.locator('summary').click();
     const picks = upgrade.locator('.gpu-picks li');
     await expect(picks.first()).toBeVisible();
@@ -111,4 +113,15 @@ test('Apple chips get a Mac search, but are never suggested as upgrades', async 
   expect(new URL(await header.getAttribute('href')).searchParams.get('k')).toBe('MacBook Pro M5 Max');
   await page.goto('/model/qwen3-5-27b');
   await expect(page.locator('.gpu-picks')).not.toContainText(/^M\d/);
+});
+
+test('GPU page HTML carries no closed upgrade lists; opening one in a dialog fills it', async ({ page, request }) => {
+  const html = await (await request.get('/gpu/gtx-1660-super')).text();
+  expect(html).toContain('GPUs that can run this');
+  expect(html).not.toContain('gpu-picks');
+  await page.goto('/gpu/gtx-1660-super');
+  await page.locator('#group-noFit .view-all').click();
+  const upgrade = page.locator('dialog[open] details.upgrade').first();
+  await upgrade.locator('summary').click();
+  await expect(upgrade.locator('.gpu-picks li').first()).toBeVisible();
 });
