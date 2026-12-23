@@ -5071,5 +5071,47 @@
       "reasoning"
     ],
     "notes": "OpenBMB's dense 1B on-device model, the first of the MiniCPM5 series, with think and no-think modes and tool calling. 24 layers, all full attention (GQA, 2 KV heads, head_dim 128), Llama architecture. 131K context. The card's text gives no MMLU-Pro or SWE-bench Verified. Official openbmb GGUF. Apache 2.0. GGUF Q8_0 file size."
+  },
+  {
+    "id": "nemotron-cascade-3-30b-a3b-q4",
+    "name": "Nemotron Cascade 3 30B A3B",
+    "params_b": 31.58,
+    "quantization": "Q4_K_M",
+    "weight_gb": 23.03,
+    "gguf_repo": "bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.006,
+    "max_context_k": 1024,
+    "layers": 52,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": 75.7,
+    "features": [
+      "reasoning",
+      "tool_use"
+    ],
+    "notes": "NVIDIA's agentic-coding post-train of the Nemotron 3 Nano 30B base, the same base and layout as Cascade 2. Hybrid Mamba-Transformer MoE: 52 layers (23 Mamba-2, 23 MoE, 6 attention), 128 experts with 6 active plus 1 shared. 2 KV heads, head_dim 128, on the 6 attention layers only, so only they grow the KV cache. 1M context (config). SWE-bench Verified 75.7 (card); MMLU-Pro not published. Both files from bartowski, the only standard Q4_K_M/Q8_0 so far. OpenMDW 1.1. GGUF Q4_K_M file size.",
+    "active_weight_gb": 2.19
+  },
+  {
+    "id": "nemotron-cascade-3-30b-a3b-q8",
+    "name": "Nemotron Cascade 3 30B A3B",
+    "params_b": 31.58,
+    "quantization": "Q8_0",
+    "weight_gb": 31.28,
+    "gguf_repo": "bartowski/Nemotron-Labs-Cascade-3-30B-A3B-GGUF",
+    "gguf_shards": 1,
+    "kv_per_1k_gb": 0.006,
+    "max_context_k": 1024,
+    "layers": 52,
+    "mmlu_score": null,
+    "mmlu_kind": null,
+    "swe_bench_score": 75.7,
+    "features": [
+      "reasoning",
+      "tool_use"
+    ],
+    "notes": "NVIDIA's agentic-coding post-train of the Nemotron 3 Nano 30B base, the same base and layout as Cascade 2. Hybrid Mamba-Transformer MoE: 52 layers (23 Mamba-2, 23 MoE, 6 attention), 128 experts with 6 active plus 1 shared. 2 KV heads, head_dim 128, on the 6 attention layers only, so only they grow the KV cache. 1M context (config). SWE-bench Verified 75.7 (card); MMLU-Pro not published. Both files from bartowski, the only standard Q4_K_M/Q8_0 so far. OpenMDW 1.1. GGUF Q8_0 file size.",
+    "active_weight_gb": 2.97
   }
 ]

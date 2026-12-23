@@ -25,7 +25,7 @@ export const CONTACT_EMAIL = 'hello@whatmodelscanirun.com';
  * "Data last updated" month and the sitemap's <lastmod> for every page
  * whose content comes from the data.
  */
-export const DATA_UPDATED = '2026-12-19';
+export const DATA_UPDATED = '2026-12-22';
 
 /**
  * "November 2026" for a YYYY-MM-DD date.
