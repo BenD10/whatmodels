@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-22",
+    "title": "Nemotron Cascade 3 30B A3B",
+    "summary": "NVIDIA's Nemotron Cascade 3 30B A3B, a sparse model built for agentic coding (SWE-bench Verified 75.7). It runs well on a 24 GB card at Q4 with 161K context, and a 32 GB card runs Q4 at its full 1M context.",
+    "models_added": [
+      "Nemotron Cascade 3 30B A3B"
+    ],
+    "gpus_added": [],
+    "corrections": []
+  },
+  {
     "date": "2026-12-19",
     "title": "Muse Glimmer 1.5 30B, Sage-Evolve 35B A3B and MiniCPM5 1B",
     "summary": "Three new models, led by Meta's Muse Glimmer 1.5 30B, which fits a 24 GB card at Q4 with 656K context. Also new: Shanghai AI Laboratory's Sage-Evolve 35B A3B, with 203K context on 24 GB, and OpenBMB's MiniCPM5 1B, which runs its full 128K context on a 4 GB card.",
